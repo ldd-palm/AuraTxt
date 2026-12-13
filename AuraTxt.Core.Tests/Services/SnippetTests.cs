@@ -25,24 +25,6 @@ public class SnippetFileTests
     }
 
     [Fact]
-    public void GetSlots_SkipsComments_EmptyLinesAreEmptySlots_PadsTo20()
-    {
-        var slots = SnippetFile.GetSlots([C + " header", "a", "", C + " mid", @"b\nc"]);
-        Assert.Equal(20, slots.Count);
-        Assert.Equal(["a", "", "b\nc"], slots.Take(3));
-        Assert.All(slots.Skip(3), s => Assert.Equal("", s));
-    }
-
-    [Fact]
-    public void GetSlots_MoreThan20Lines_ShowsAll()
-    {
-        var lines = Enumerable.Range(0, 25).Select(i => $"s{i}").ToList();
-        var slots = SnippetFile.GetSlots(lines);
-        Assert.Equal(25, slots.Count);
-        Assert.Equal("s24", slots[24]);
-    }
-
-    [Fact]
     public void SplitLines_HandlesCrlfLfAndBom()
     {
         Assert.Equal(["a", "b", "c"], SnippetFile.SplitLines("\uFEFFa\r\nb\nc\r\n"));
@@ -50,66 +32,80 @@ public class SnippetFileTests
     }
 
     [Fact]
-    public void SetSlot_ReplacesOnlyThatLine_KeepsComments()
+    public void GetEntries_SkipsCommentsAndBlankLines()
     {
-        var lines = SnippetFile.SetSlot([C + " h", "a", C + " mid", "b"], 1, "x\ny");
-        Assert.Equal([C + " h", "a", C + " mid", @"x\ny"], lines.Take(4));
-        Assert.Equal(20, SnippetFile.GetSlots(lines).Count);
+        Assert.Equal(["a", "b\nc"], SnippetFile.GetEntries([C + " header", "a", "", "   ", C + " mid", @"b\nc"]));
     }
 
     [Fact]
-    public void SetSlot_PastEnd_AppendsEmptySlots()
+    public void GetEntries_OldTwentyBlankLineFile_IsEmpty()
     {
-        var lines = SnippetFile.SetSlot(SnippetFile.Template("h"), 22, "z");
-        var slots = SnippetFile.GetSlots(lines);
-        Assert.Equal(23, slots.Count);
-        Assert.Equal("z", slots[22]);
+        var old = new List<string> { C + " h" };
+        old.AddRange(Enumerable.Repeat("", 20));
+        Assert.Empty(SnippetFile.GetEntries(old));
     }
 
     [Fact]
-    public void DeleteSlot_LaterSlotsMoveUp_StillPaddedTo20()
+    public void SetEntry_ReplacesOnlyThatLine_KeepsCommentsAndBlanks()
     {
-        var lines = SnippetFile.DeleteSlot([C + " h", "a", "b", "c"], 1);
-        var slots = SnippetFile.GetSlots(lines);
-        Assert.Equal(["a", "c", ""], slots.Take(3));
-        Assert.Equal(20, lines.Count(l => !SnippetFile.IsComment(l)));
+        var lines = SnippetFile.SetEntry([C + " h", "a", "", C + " mid", "b"], 1, "x\ny");
+        Assert.Equal([C + " h", "a", "", C + " mid", @"x\ny"], lines);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void SetEntry_Blank_DeletesTheEntry(string blank)
+    {
+        Assert.Equal(["a", "c"], SnippetFile.SetEntry(["a", "b", "c"], 1, blank));
     }
 
     [Fact]
-    public void DeleteSlot_TrimsTrailingEmptyLinesBeyond20()
+    public void SetEntry_MissingIndex_IsNoOp()
     {
-        var lines = new List<string> { C };
-        lines.AddRange(Enumerable.Range(0, 21).Select(i => i == 20 ? "last" : ""));
-        var result = SnippetFile.DeleteSlot(lines, 20);
-        Assert.Equal(20, result.Count(l => !SnippetFile.IsComment(l)));
+        Assert.Equal(["a"], SnippetFile.SetEntry(["a"], 5, "x"));
+    }
+
+    [Theory]
+    [InlineData(0, new[] { C, "n", "a", "", "b", C + " tail" })]
+    [InlineData(1, new[] { C, "a", "", "n", "b", C + " tail" })]
+    [InlineData(2, new[] { C, "a", "", "b", "n", C + " tail" })]
+    [InlineData(9, new[] { C, "a", "", "b", "n", C + " tail" })]
+    public void InsertEntry_BeforeIndex_OrAfterLastEntry(int index, string[] expected)
+    {
+        Assert.Equal(expected, SnippetFile.InsertEntry([C, "a", "", "b", C + " tail"], index, "n"));
     }
 
     [Fact]
-    public void MoveSlot_SwapsNeighbours_KeepsComments()
+    public void InsertEntry_IntoEmptyFile_AppendsAfterHeader_BlankInsertsNothing()
     {
-        var lines = SnippetFile.MoveSlot([C + " h", "a", C + " mid", "b", "c"], 1, -1);
-        Assert.Equal([C + " h", "b", C + " mid", "a", "c"], lines.Take(5));
-        Assert.Equal(["b", "a", "c"], SnippetFile.GetSlots(SnippetFile.MoveSlot(["a", "b", "c"], 0, +1)).Take(3));
+        Assert.Equal([C + " h", "n"], SnippetFile.InsertEntry(SnippetFile.Template("h"), 0, "n"));
+        Assert.Equal([C + " h"], SnippetFile.InsertEntry(SnippetFile.Template("h"), 0, " "));
     }
 
     [Fact]
-    public void MoveSlot_AboveFirst_IsNoOp_PastEnd_GrowsOnlyIfNonEmpty()
+    public void DeleteEntry_LaterEntriesMoveUp_BlanksStay()
     {
-        Assert.Equal("a", SnippetFile.GetSlots(SnippetFile.MoveSlot(["a"], 0, -1))[0]);
-        Assert.Equal(20, SnippetFile.GetSlots(SnippetFile.MoveSlot(SnippetFile.Template("h"), 19, +1)).Count);
-        var filled = SnippetFile.SetSlot(SnippetFile.Template("h"), 19, "x");
-        var slots = SnippetFile.GetSlots(SnippetFile.MoveSlot(filled, 19, +1));
-        Assert.Equal(21, slots.Count);
-        Assert.Equal("x", slots[20]);
+        Assert.Equal(["a", "", "c"], SnippetFile.DeleteEntry(["a", "", "b", "c"], 1));
     }
 
     [Fact]
-    public void Template_IsHeaderPlus20EmptyLines()
+    public void MoveEntry_SwapsNeighbours_SkippingBlanksAndComments()
     {
-        var t = SnippetFile.Template("help");
-        Assert.Equal(C + " help", t[0]);
-        Assert.Equal(21, t.Count);
-        Assert.All(t.Skip(1), l => Assert.Equal("", l));
+        Assert.Equal([C + " h", "b", "", C + " mid", "a"], SnippetFile.MoveEntry([C + " h", "a", "", C + " mid", "b"], 0, +1));
+    }
+
+    [Fact]
+    public void MoveEntry_PastEitherEnd_IsNoOp()
+    {
+        Assert.Equal(["a", "b"], SnippetFile.MoveEntry(["a", "b"], 0, -1));
+        Assert.Equal(["a", "b"], SnippetFile.MoveEntry(["a", "b"], 1, +1));
+    }
+
+    [Fact]
+    public void Template_IsJustTheHeader()
+    {
+        Assert.Equal([C + " help"], SnippetFile.Template("help"));
     }
 }
 
@@ -173,14 +169,14 @@ public class SnippetStoreTests : IDisposable
     }
 
     [Fact]
-    public void CreateTab_InsertsAtPosition_AndWritesTemplate()
+    public void CreateTab_InsertsAtPosition_AndWritesHeaderOnly()
     {
         Store.CreateTab("one", 0, "help");
         Store.CreateTab("three", 1, "help");
         Store.CreateTab("two", 1, "help");
         Assert.Equal(["one", "two", "three"], Store.ListTabs());
-        Assert.Equal(20, Store.ReadSlots("two")!.Count);
-        Assert.StartsWith(SnippetFile.CommentPrefix + " help", File.ReadAllText(Store.PathOf("two")));
+        Assert.Empty(Store.ReadEntries("two")!);
+        Assert.Equal(SnippetFile.CommentPrefix + " help\r\n", File.ReadAllText(Store.PathOf("two")));
     }
 
     [Fact]
@@ -191,23 +187,29 @@ public class SnippetStoreTests : IDisposable
     }
 
     [Fact]
-    public void SetSlot_RereadsFile_KeepsExternalEdits()
+    public void InsertEntry_RereadsFile_KeepsExternalEdits()
     {
         Store.CreateTab("t", 0, "h");
-        // External editor writes slot 0 after the tab was created.
+        // External editor writes an entry after the tab was created.
         File.WriteAllText(Store.PathOf("t"), SnippetFile.CommentPrefix + " h\r\nexternal\r\n");
-        Store.SetSlot("t", 1, "mine");
-        Assert.Equal(["external", "mine"], Store.ReadSlots("t")!.Take(2));
+        Store.InsertEntry("t", 1, "mine");
+        Assert.Equal(["external", "mine"], Store.ReadEntries("t")!);
     }
 
     [Fact]
-    public void DeleteSlot_ShiftsUp()
+    public void SetDeleteMove_Entries()
     {
         Store.CreateTab("t", 0, "h");
-        Store.SetSlot("t", 0, "a");
-        Store.SetSlot("t", 1, "b");
-        Store.DeleteSlot("t", 0);
-        Assert.Equal("b", Store.ReadSlots("t")![0]);
+        Store.InsertEntry("t", 0, "a");
+        Store.InsertEntry("t", 1, "b");
+        Store.InsertEntry("t", 2, "c");
+        Store.SetEntry("t", 1, "B");
+        Store.MoveEntry("t", 2, -1);
+        Assert.Equal(["a", "c", "B"], Store.ReadEntries("t")!);
+        Store.DeleteEntry("t", 0);
+        Assert.Equal(["c", "B"], Store.ReadEntries("t")!);
+        Store.SetEntry("t", 0, "");
+        Assert.Equal(["B"], Store.ReadEntries("t")!);
     }
 
     [Fact]
@@ -223,9 +225,9 @@ public class SnippetStoreTests : IDisposable
     }
 
     [Fact]
-    public void ReadSlots_MissingFile_ReturnsNull()
+    public void ReadEntries_MissingFile_ReturnsNull()
     {
-        Assert.Null(Store.ReadSlots("nope"));
+        Assert.Null(Store.ReadEntries("nope"));
     }
 
     [Theory]

@@ -35,22 +35,26 @@ public sealed class SnippetStore
         return SnippetTabOrder.Reconcile(ReadOrder(), files);
     }
 
-    /// The tab's slot texts, or null if its file is gone or unreadable.
-    public List<string>? ReadSlots(string name)
+    /// The tab's entry texts, or null if its file is gone or unreadable.
+    public List<string>? ReadEntries(string name)
     {
-        try { return SnippetFile.GetSlots(ReadLines(PathOf(name))); }
+        try { return SnippetFile.GetEntries(ReadLines(PathOf(name))); }
         catch (IOException) { return null; }
         catch (UnauthorizedAccessException) { return null; }
     }
 
-    public void SetSlot(string name, int index, string value) =>
-        WriteLines(PathOf(name), SnippetFile.SetSlot(ReadLines(PathOf(name)), index, value));
+    /// Replaces entry `index`; a blank value deletes it.
+    public void SetEntry(string name, int index, string value) => Update(name, l => SnippetFile.SetEntry(l, index, value));
 
-    public void DeleteSlot(string name, int index) =>
-        WriteLines(PathOf(name), SnippetFile.DeleteSlot(ReadLines(PathOf(name)), index));
+    public void InsertEntry(string name, int index, string value) => Update(name, l => SnippetFile.InsertEntry(l, index, value));
 
-    public void MoveSlot(string name, int index, int delta) =>
-        WriteLines(PathOf(name), SnippetFile.MoveSlot(ReadLines(PathOf(name)), index, delta));
+    public void DeleteEntry(string name, int index) => Update(name, l => SnippetFile.DeleteEntry(l, index));
+
+    public void MoveEntry(string name, int index, int delta) => Update(name, l => SnippetFile.MoveEntry(l, index, delta));
+
+    /// Re-read, change, write back — never from a cached copy.
+    private void Update(string name, Func<List<string>, List<string>> change) =>
+        WriteLines(PathOf(name), change(ReadLines(PathOf(name))));
 
     /// Creates `<name>.txt` from the template and inserts the tab at `position` (index
     /// among the snippet tabs). `header` is the file's explanatory comment text.

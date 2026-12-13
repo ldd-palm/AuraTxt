@@ -61,6 +61,7 @@ public static class Strings
     public static string Snippet_ErrorFormat       => Rm.GetString(nameof(Snippet_ErrorFormat))!;
     public static string Snippet_FileHeader        => Rm.GetString(nameof(Snippet_FileHeader))!;
     public static string Snippet_EditHint          => Rm.GetString(nameof(Snippet_EditHint))!;
+    public static string Snippet_EmptyHint         => Rm.GetString(nameof(Snippet_EmptyHint))!;
     public static string PromptEdit_SaveButton     => Rm.GetString(nameof(PromptEdit_SaveButton))!;
     public static string PromptEdit_SaveConfirmFormat => Rm.GetString(nameof(PromptEdit_SaveConfirmFormat))!;
     public static string PromptEdit_SaveFailedFormat  => Rm.GetString(nameof(PromptEdit_SaveFailedFormat))!;

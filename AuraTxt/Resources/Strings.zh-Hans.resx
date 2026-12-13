@@ -56,6 +56,7 @@
   <data name="Snippet_NameExists" xml:space="preserve"><value>已有同名的 Tab。</value></data>
   <data name="Snippet_DeleteConfirmFormat" xml:space="preserve"><value>删除 Tab「{0}」？对应的文件 {1} 将被移到回收站。</value></data>
   <data name="Snippet_ErrorFormat" xml:space="preserve"><value>操作失败：{0}</value></data>
-  <data name="Snippet_FileHeader" xml:space="preserve"><value>每行一条常用文本，第 1 行对应槽位 0。同一条里要换行就写 \n，要输入字面的 \n 就写 \\n。以 --//-- 开头的行是注释，不显示。</value></data>
+  <data name="Snippet_FileHeader" xml:space="preserve"><value>每行一条常用文本，按文件顺序从 0 编号，空行会被忽略。同一条里要换行就写 \n，要输入字面的 \n 就写 \\n。以 --//-- 开头的行是注释，不显示。</value></data>
   <data name="Snippet_EditHint" xml:space="preserve"><value>Ctrl+Enter 保存，Esc 放弃修改</value></data>
+  <data name="Snippet_EmptyHint" xml:space="preserve"><value>还没有内容，点击这里添加</value></data>
 </root>

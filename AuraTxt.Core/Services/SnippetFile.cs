@@ -1,17 +1,19 @@
 namespace AuraTxt.Core.Services;
 
 /// Line-level logic for one snippet-tab file (snippets/&lt;Tab&gt;.txt), see SPEC.md §5.12.
-/// One snippet per line: the Nth non-comment line is slot N-1, an empty line is an empty
-/// slot, and lines starting with `--//--` are comments (kept in place, never shown).
-/// Inside a line `\n` is a newline and `\\` a literal backslash (so `\\n` is a literal
-/// `\n`). Pure functions over the raw line list, so a write can re-read the file and
-/// change exactly one line without clobbering edits made in an external editor.
+/// One snippet per line: every non-blank, non-comment line is an entry, numbered in file
+/// order from 0. Blank lines and lines starting with `--//--` are ignored but kept in
+/// place on write (so users can group entries with blank lines). Inside a line `\n` is a
+/// newline and `\\` a literal backslash (so `\\n` is a literal `\n`). Pure functions over
+/// the raw line list, so a write can re-read the file and change exactly one line without
+/// clobbering edits made in an external editor.
 public static class SnippetFile
 {
     public const string CommentPrefix = "--//--";
-    public const int DefaultSlots = 20;
 
     public static bool IsComment(string line) => line.StartsWith(CommentPrefix, StringComparison.Ordinal);
+
+    private static bool IsEntry(string line) => !IsComment(line) && !string.IsNullOrWhiteSpace(line);
 
     /// Splits file content into lines (CRLF, LF or CR). A trailing newline doesn't add an
     /// extra empty line; a leading BOM is dropped.
@@ -27,12 +29,12 @@ public static class SnippetFile
     public static string JoinLines(IEnumerable<string> lines) =>
         string.Concat(lines.Select(l => l + "\r\n"));
 
-    /// Slot text -> one file line.
+    /// Entry text -> one file line.
     public static string Escape(string value) =>
         value.Replace("\r\n", "\n").Replace('\r', '\n')
              .Replace("\\", "\\\\").Replace("\n", "\\n");
 
-    /// One file line -> slot text. Only `\n` and `\\` are escapes; any other backslash
+    /// One file line -> entry text. Only `\n` and `\\` are escapes; any other backslash
     /// is kept literally (so a hand-typed `C:\temp` survives).
     public static string Unescape(string line)
     {
@@ -51,72 +53,65 @@ public static class SnippetFile
         return sb.ToString();
     }
 
-    /// Decoded slot texts ("" = empty slot), padded to at least DefaultSlots.
-    public static List<string> GetSlots(IReadOnlyList<string> lines)
+    /// Decoded entry texts, in file order.
+    public static List<string> GetEntries(IReadOnlyList<string> lines) =>
+        lines.Where(IsEntry).Select(Unescape).ToList();
+
+    /// Replaces entry `index`; a blank `value` deletes it. No-op if `index` doesn't exist.
+    public static List<string> SetEntry(IReadOnlyList<string> lines, int index, string value)
     {
-        var slots = lines.Where(l => !IsComment(l))
-                         .Select(l => string.IsNullOrWhiteSpace(l) ? "" : Unescape(l))
-                         .ToList();
-        while (slots.Count < DefaultSlots) slots.Add("");
-        return slots;
+        if (string.IsNullOrWhiteSpace(value)) return DeleteEntry(lines, index);
+        var result = lines.ToList();
+        var line = LineOfEntry(result, index);
+        if (line >= 0) result[line] = Escape(value);
+        return result;
     }
 
-    /// Replaces slot `index` (appending empty lines if the file has fewer slots).
-    public static List<string> SetSlot(IReadOnlyList<string> lines, int index, string value)
+    /// Inserts `value` as entry `index` (before the current entry `index`; at or past the
+    /// end = after the last entry). A blank `value` inserts nothing.
+    public static List<string> InsertEntry(IReadOnlyList<string> lines, int index, string value)
     {
         var result = lines.ToList();
-        while (SlotCount(result) <= index) result.Add("");
-        result[LineOfSlot(result, index)] = Escape(value);
-        return Normalize(result);
-    }
-
-    /// Removes slot `index`; later slots move up one. No-op past the last slot line.
-    public static List<string> DeleteSlot(IReadOnlyList<string> lines, int index)
-    {
-        var result = lines.ToList();
-        if (index < SlotCount(result)) result.RemoveAt(LineOfSlot(result, index));
-        return Normalize(result);
-    }
-
-    /// Swaps slot `index` with slot `index + delta` (-1 up, +1 down); comments stay put.
-    /// No-op if either slot would be negative.
-    public static List<string> MoveSlot(IReadOnlyList<string> lines, int index, int delta)
-    {
-        var result = lines.ToList();
-        var target = index + delta;
-        if (index < 0 || target < 0) return Normalize(result);
-        while (SlotCount(result) <= Math.Max(index, target)) result.Add("");
-        int a = LineOfSlot(result, index), b = LineOfSlot(result, target);
-        (result[a], result[b]) = (result[b], result[a]);
-        return Normalize(result);
-    }
-
-    /// A new tab's file: the explanatory comment plus DefaultSlots empty lines.
-    public static List<string> Template(string header) =>
-        Normalize(new List<string> { CommentPrefix + " " + header });
-
-    /// Keeps exactly max(DefaultSlots, last non-empty slot + 1) slot lines, so the file
-    /// always shows the default 20 slot lines for hand editing without growing a tail of
-    /// empty lines. Comments stay where they are.
-    private static List<string> Normalize(List<string> lines)
-    {
-        while (SlotCount(lines) > DefaultSlots)
+        if (string.IsNullOrWhiteSpace(value)) return result;
+        var line = LineOfEntry(result, Math.Max(0, index));
+        if (line < 0)
         {
-            var last = LineOfSlot(lines, SlotCount(lines) - 1);
-            if (!string.IsNullOrWhiteSpace(lines[last])) break;
-            lines.RemoveAt(last);
+            var last = result.FindLastIndex(IsEntry);
+            line = last >= 0 ? last + 1 : result.Count;
         }
-        while (SlotCount(lines) < DefaultSlots) lines.Add("");
-        return lines;
+        result.Insert(line, Escape(value));
+        return result;
     }
 
-    private static int SlotCount(List<string> lines) => lines.Count(l => !IsComment(l));
-
-    private static int LineOfSlot(List<string> lines, int index)
+    /// Removes entry `index`; later entries move up one. No-op if it doesn't exist.
+    public static List<string> DeleteEntry(IReadOnlyList<string> lines, int index)
     {
+        var result = lines.ToList();
+        var line = LineOfEntry(result, index);
+        if (line >= 0) result.RemoveAt(line);
+        return result;
+    }
+
+    /// Swaps entry `index` with entry `index + delta` (-1 up, +1 down); comments and blank
+    /// lines stay put. No-op if either entry doesn't exist.
+    public static List<string> MoveEntry(IReadOnlyList<string> lines, int index, int delta)
+    {
+        var result = lines.ToList();
+        int a = LineOfEntry(result, index), b = LineOfEntry(result, index + delta);
+        if (a >= 0 && b >= 0) (result[a], result[b]) = (result[b], result[a]);
+        return result;
+    }
+
+    /// A new tab's file: just the explanatory comment.
+    public static List<string> Template(string header) => new() { CommentPrefix + " " + header };
+
+    /// File line of entry `index`, or -1.
+    private static int LineOfEntry(List<string> lines, int index)
+    {
+        if (index < 0) return -1;
         var seen = -1;
         for (var i = 0; i < lines.Count; i++)
-            if (!IsComment(lines[i]) && ++seen == index) return i;
-        throw new ArgumentOutOfRangeException(nameof(index));
+            if (IsEntry(lines[i]) && ++seen == index) return i;
+        return -1;
     }
 }

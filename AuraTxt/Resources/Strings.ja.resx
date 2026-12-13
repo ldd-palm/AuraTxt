@@ -56,6 +56,7 @@
   <data name="Snippet_NameExists" xml:space="preserve"><value>同じ名前のタブが既にあります。</value></data>
   <data name="Snippet_DeleteConfirmFormat" xml:space="preserve"><value>タブ「{0}」を削除しますか？ファイル {1} はごみ箱に移動されます。</value></data>
   <data name="Snippet_ErrorFormat" xml:space="preserve"><value>操作に失敗しました: {0}</value></data>
-  <data name="Snippet_FileHeader" xml:space="preserve"><value>1 行に 1 件。1 行目がスロット 0 です。項目内の改行は \n、文字どおりの \n は \\n と書きます。--//-- で始まる行はコメントで、表示されません。</value></data>
+  <data name="Snippet_FileHeader" xml:space="preserve"><value>1 行に 1 件、ファイル順に 0 から番号が付きます。空行は無視されます。項目内の改行は \n、文字どおりの \n は \\n と書きます。--//-- で始まる行はコメントで、表示されません。</value></data>
   <data name="Snippet_EditHint" xml:space="preserve"><value>Ctrl+Enter で保存、Esc で変更を破棄</value></data>
+  <data name="Snippet_EmptyHint" xml:space="preserve"><value>まだ何もありません — クリックして追加</value></data>
 </root>

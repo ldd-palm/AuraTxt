@@ -56,6 +56,7 @@
   <data name="Snippet_NameExists" xml:space="preserve"><value>같은 이름의 탭이 이미 있습니다.</value></data>
   <data name="Snippet_DeleteConfirmFormat" xml:space="preserve"><value>탭 &quot;{0}&quot;을(를) 삭제할까요? 파일 {1}은(는) 휴지통으로 이동됩니다.</value></data>
   <data name="Snippet_ErrorFormat" xml:space="preserve"><value>작업 실패: {0}</value></data>
-  <data name="Snippet_FileHeader" xml:space="preserve"><value>한 줄에 한 항목, 1번째 줄이 슬롯 0입니다. 항목 안의 줄바꿈은 \n, 글자 그대로의 \n은 \\n으로 씁니다. --//--로 시작하는 줄은 주석이며 표시되지 않습니다.</value></data>
+  <data name="Snippet_FileHeader" xml:space="preserve"><value>한 줄에 한 항목이며 파일 순서대로 0부터 번호가 매겨집니다. 빈 줄은 무시됩니다. 항목 안의 줄바꿈은 \n, 글자 그대로의 \n은 \\n으로 씁니다. --//--로 시작하는 줄은 주석이며 표시되지 않습니다.</value></data>
   <data name="Snippet_EditHint" xml:space="preserve"><value>Ctrl+Enter 저장, Esc 변경 취소</value></data>
+  <data name="Snippet_EmptyHint" xml:space="preserve"><value>아직 비어 있습니다 — 클릭하여 추가</value></data>
 </root>

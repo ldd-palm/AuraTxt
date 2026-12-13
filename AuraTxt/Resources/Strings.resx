@@ -67,6 +67,7 @@
   <data name="Snippet_NameExists" xml:space="preserve"><value>A tab with this name already exists.</value></data>
   <data name="Snippet_DeleteConfirmFormat" xml:space="preserve"><value>Delete tab &quot;{0}&quot;? Its file {1} will be moved to the Recycle Bin.</value></data>
   <data name="Snippet_ErrorFormat" xml:space="preserve"><value>Operation failed: {0}</value></data>
-  <data name="Snippet_FileHeader" xml:space="preserve"><value>One snippet per line; line 1 is slot 0. Write \n for a line break inside a snippet, \\n for a literal \n. Lines starting with --//-- are comments and are not shown.</value></data>
+  <data name="Snippet_FileHeader" xml:space="preserve"><value>One snippet per line, numbered from 0 in file order; blank lines are ignored. Write \n for a line break inside a snippet, \\n for a literal \n. Lines starting with --//-- are comments and are not shown.</value></data>
   <data name="Snippet_EditHint" xml:space="preserve"><value>Ctrl+Enter to save, Esc to discard changes</value></data>
+  <data name="Snippet_EmptyHint" xml:space="preserve"><value>Nothing here yet — click to add</value></data>
 </root>

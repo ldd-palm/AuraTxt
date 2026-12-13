@@ -56,6 +56,7 @@
   <data name="Snippet_NameExists" xml:space="preserve"><value>Ein Tab mit diesem Namen existiert bereits.</value></data>
   <data name="Snippet_DeleteConfirmFormat" xml:space="preserve"><value>Tab „{0}“ löschen? Die Datei {1} wird in den Papierkorb verschoben.</value></data>
   <data name="Snippet_ErrorFormat" xml:space="preserve"><value>Vorgang fehlgeschlagen: {0}</value></data>
-  <data name="Snippet_FileHeader" xml:space="preserve"><value>Ein Textbaustein pro Zeile; Zeile 1 ist Platz 0. \n steht für einen Zeilenumbruch, \\n für ein wörtliches \n. Zeilen, die mit --//-- beginnen, sind Kommentare und werden nicht angezeigt.</value></data>
+  <data name="Snippet_FileHeader" xml:space="preserve"><value>Ein Textbaustein pro Zeile, in Dateireihenfolge ab 0 nummeriert; Leerzeilen werden ignoriert. \n steht für einen Zeilenumbruch, \\n für ein wörtliches \n. Zeilen, die mit --//-- beginnen, sind Kommentare und werden nicht angezeigt.</value></data>
   <data name="Snippet_EditHint" xml:space="preserve"><value>Strg+Eingabe speichert, Esc verwirft die Änderungen</value></data>
+  <data name="Snippet_EmptyHint" xml:space="preserve"><value>Noch leer — zum Hinzufügen klicken</value></data>
 </root>

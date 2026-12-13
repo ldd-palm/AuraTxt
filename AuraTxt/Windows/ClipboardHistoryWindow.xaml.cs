@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
@@ -28,8 +29,10 @@ namespace AuraTxt.Windows;
 ///
 /// The right-hand strip holds vertical tabs: History (fixed, first) plus the snippet tabs,
 /// one per snippets/&lt;Name&gt;.txt (SPEC.md §5.12). Ctrl+Tab / Ctrl+Shift+Tab / Left /
-/// Right switch tabs. In a snippet tab 0–9 do nothing; pasting a slot also puts its text
-/// at the top of the history.
+/// Right switch tabs. A snippet tab numbers and pastes exactly like History (0–9 on the
+/// first ten rows); pasting an entry also puts its text at the top of the history. Each
+/// entry has a hover/selected-only ⋯ button and a right-click menu (Add Above / Below,
+/// Move Up / Down, Edit, Delete).
 public partial class ClipboardHistoryWindow : Window
 {
     private const int NumberedRows = 10;
@@ -48,6 +51,8 @@ public partial class ClipboardHistoryWindow : Window
     private string? _currentTab;          // null = History
     private readonly List<(string? Name, Border Root, Border Bar, TextBlock Label)> _tabVisuals = new();
     private TextBox? _editingBox;
+    private ObservableCollection<SlotRow> _slotRows = new();   // current snippet tab, as displayed
+    private int _entryCount;                                    // entries in its file (unfiltered)
 
     public static ClipboardHistoryWindow? Current { get; private set; }
 
@@ -58,11 +63,15 @@ public partial class ClipboardHistoryWindow : Window
     /// "cleared" on Edit).
     private sealed class SlotRow : INotifyPropertyChanged
     {
+        /// Entry number in the file (counting only non-blank, non-comment lines).
         public int Index { get; init; }
-        public string Number => Index.ToString();
+        /// Not in the file yet — an "Add Above / Below" row being typed.
+        public bool IsNew { get; init; }
 
-        private string _text = "", _preview = "", _editText = "";
+        private string _number = "", _text = "", _preview = "", _editText = "";
         private bool _isEditing;
+        /// "0"–"9" on the first ten displayed rows, like History; "" after.
+        public string Number    { get => _number;    set => Set(ref _number, value); }
         public string Text      { get => _text;      set => Set(ref _text, value); }
         public string Preview   { get => _preview;   set => Set(ref _preview, value); }
         /// The editor's text — the slot as-is, real line breaks included.
@@ -392,8 +401,8 @@ public partial class ClipboardHistoryWindow : Window
         _editingBox = null;
         if (_currentTab is null) { RefreshHistory(); return; }
 
-        var slots = _snippets.ReadSlots(_currentTab);
-        if (slots is null)
+        var entries = _snippets.ReadEntries(_currentTab);
+        if (entries is null)
         {
             // File deleted / unreadable behind our back — the tab just disappears.
             _currentTab = null;
@@ -403,19 +412,34 @@ public partial class ClipboardHistoryWindow : Window
         }
 
         var q = SearchBox.Text.Trim();
-        SnippetList.ItemsSource = slots
+        _entryCount = entries.Count;
+        _slotRows = new ObservableCollection<SlotRow>(entries
             .Select((text, i) => new SlotRow { Index = i, Text = text, Preview = PreviewOf(text) })
-            .Where(r => q.Length == 0 || r.Text.Contains(q, StringComparison.OrdinalIgnoreCase))
-            .ToList();
+            .Where(r => q.Length == 0 || r.Text.Contains(q, StringComparison.OrdinalIgnoreCase)));
+        SnippetList.ItemsSource = _slotRows;
+        Renumber();
         if (SnippetList.Items.Count > 0) SnippetList.SelectedIndex = 0;
         HistoryList.Visibility = Visibility.Collapsed;
         EmptyLabel.Visibility  = Visibility.Collapsed;
         SnippetList.Visibility = Visibility.Visible;
     }
 
+    /// Row numbers exactly like History: 0–9 on the first ten rows (as displayed, i.e.
+    /// after search filtering), nothing after. Also shows the "click to add" hint when an
+    /// unfiltered tab is empty.
+    private void Renumber()
+    {
+        for (var i = 0; i < _slotRows.Count; i++)
+            _slotRows[i].Number = i < NumberedRows ? i.ToString() : "";
+        SnippetEmptyLabel.Visibility = _currentTab is not null && _slotRows.Count == 0
+                                       && SearchBox.Text.Trim().Length == 0
+            ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void RefreshHistory()
     {
         SnippetList.Visibility = Visibility.Collapsed;
+        SnippetEmptyLabel.Visibility = Visibility.Collapsed;
         var items = _history.Search(SearchBox.Text);
         HistoryList.ItemsSource = items
             .Select((e, i) => new Row(i < NumberedRows ? i.ToString() : "", PreviewOf(e.Text), e))
@@ -497,7 +521,7 @@ public partial class ClipboardHistoryWindow : Window
                 return;
         }
 
-        if (searching || mods != ModifierKeys.None || _currentTab is not null) return;
+        if (searching || mods != ModifierKeys.None) return;
         var digit = e.Key switch
         {
             >= Key.D0 and <= Key.D9           => e.Key - Key.D0,
@@ -505,7 +529,8 @@ public partial class ClipboardHistoryWindow : Window
             _ => -1
         };
         if (digit < 0) return;
-        PasteIndex(digit, plainText: false);
+        if (_currentTab is null) PasteIndex(digit, plainText: false);
+        else if (digit < _slotRows.Count) PasteSlot(_slotRows[digit], plainText: false);
         e.Handled = true;
     }
 
@@ -521,6 +546,9 @@ public partial class ClipboardHistoryWindow : Window
     private void SnippetList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (_editingBox is not null || SnippetList.SelectedItem is not SlotRow row) return;
+        // A fast double click on a row's ⋯ button must not also paste.
+        for (var d = e.OriginalSource as DependencyObject; d is not null; d = VisualTreeHelper.GetParent(d))
+            if (d is Button) return;
         PasteSlot(row, plainText: false);
     }
 
@@ -532,25 +560,42 @@ public partial class ClipboardHistoryWindow : Window
 
     // ── Slot edit / delete ──────────────────────────────────────────────────
 
-    /// Right-click on a slot: select it and show Move Up / Move Down / Edit / Delete.
+    /// Right-click, the menu key or Shift+F10 on an entry: select it and show its menu.
     /// Right-clicking empty space below the rows shows nothing.
     private void SnippetList_ContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
         var source = (DependencyObject)e.OriginalSource;
         if (_editingBox is not null)
         {
-            // Right-click inside the editor: no slot menu. Anywhere else: save first.
+            // Right-click inside the editor: no entry menu. Anywhere else: save first.
             if (source == _editingBox || _editingBox.IsAncestorOf(source)) { e.Handled = true; return; }
             CommitPendingEdit();
         }
         var item = ItemsControl.ContainerFromElement(SnippetList, source) as ListBoxItem;
-        if (item?.DataContext is not SlotRow row || _currentTab is null)
+        if (item?.DataContext is not SlotRow { IsNew: false } row || _currentTab is null)
         {
             e.Handled = true;
             return;
         }
         SnippetList.SelectedItem = row;
+        SnippetList.ContextMenu = BuildEntryMenu(row);
+    }
 
+    /// The row's ⋯ button: the same menu as right-click, dropped below the button.
+    private void SlotMore_Click(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).DataContext is not SlotRow row || _currentTab is null) return;
+        CommitPendingEdit();
+        if (!_slotRows.Contains(row) || row.IsNew) return;   // the save rebuilt the list
+        SnippetList.SelectedItem = row;
+        var menu = BuildEntryMenu(row);
+        menu.PlacementTarget = (UIElement)sender;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
+    private ContextMenu BuildEntryMenu(SlotRow row)
+    {
         var menu = new ContextMenu();
         void Item(string header, bool enabled, Action action)
         {
@@ -558,27 +603,44 @@ public partial class ClipboardHistoryWindow : Window
             mi.Click += (_, _) => action();
             menu.Items.Add(mi);
         }
-        var slotCount = _snippets.ReadSlots(_currentTab)?.Count ?? 0;
-        var tab = _currentTab;
-        Item(Strings.Snippet_MoveUp,   row.Index > 0,             () => MoveSlot(tab, row.Index, -1));
-        Item(Strings.Snippet_MoveDown, row.Index < slotCount - 1, () => MoveSlot(tab, row.Index, +1));
+        var tab = _currentTab!;
+        Item(Strings.Snippet_AddAbove, true, () => InsertNew(row.Index, _slotRows.IndexOf(row)));
+        Item(Strings.Snippet_AddBelow, true, () => InsertNew(row.Index + 1, _slotRows.IndexOf(row) + 1));
+        menu.Items.Add(new Separator());
+        Item(Strings.Snippet_MoveUp,   row.Index > 0,               () => MoveEntry(tab, row.Index, -1));
+        Item(Strings.Snippet_MoveDown, row.Index < _entryCount - 1, () => MoveEntry(tab, row.Index, +1));
         menu.Items.Add(new Separator());
         Item(Strings.Snippet_Edit,   true, () => BeginEdit(row));
-        Item(Strings.Snippet_Delete, row.Text.Length > 0, () => { RunSlotOp(() => _snippets.DeleteSlot(tab, row.Index)); FocusList(); });
-        SnippetList.ContextMenu = menu;
+        Item(Strings.Snippet_Delete, true, () => { RunSlotOp(() => _snippets.DeleteEntry(tab, row.Index)); FocusList(); });
+        return menu;
     }
 
-    private void MoveSlot(string tab, int index, int delta)
+    private void MoveEntry(string tab, int index, int delta)
     {
-        RunSlotOp(() => _snippets.MoveSlot(tab, index, delta));
-        SnippetList.SelectedItem = SnippetList.Items.OfType<SlotRow>().FirstOrDefault(r => r.Index == index + delta);
+        RunSlotOp(() => _snippets.MoveEntry(tab, index, delta));
+        SnippetList.SelectedItem = _slotRows.FirstOrDefault(r => r.Index == index + delta);
         FocusList();
     }
 
+    /// Adds an unsaved row at list position `position` (file entry `fileIndex`) and opens
+    /// its editor. Nothing is written until it's saved; Esc or saving it blank drops it.
+    private void InsertNew(int fileIndex, int position)
+    {
+        if (_currentTab is null || position < 0) return;
+        var row = new SlotRow { Index = fileIndex, IsNew = true };
+        _slotRows.Insert(Math.Min(position, _slotRows.Count), row);
+        Renumber();
+        BeginEdit(row);
+    }
+
+    private void SnippetEmptyLabel_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) => InsertNew(0, 0);
+
     private void BeginEdit(SlotRow row)
     {
-        CommitPendingEdit();
+        if (_editingBox?.DataContext != row) CommitPendingEdit();
+        if (!_slotRows.Contains(row)) return;   // the save rebuilt the list
         SnippetList.SelectedItem = row;
+        SnippetList.ScrollIntoView(row);
         row.EditText = row.Text;
         row.IsEditing = true;
     }
@@ -598,9 +660,11 @@ public partial class ClipboardHistoryWindow : Window
         if (sender == _editingBox) CommitPendingEdit();
     }
 
-    /// Saves the open editor, if any, and leaves edit mode. Updates the row in place (no
-    /// list rebuild), so a click that moved focus here still lands on its target row.
-    /// While closing, errors are only logged — no message box on a closing window.
+    /// Saves the open editor, if any, and leaves edit mode. A plain text change updates the
+    /// row in place (no list rebuild), so a click that moved focus here still lands on its
+    /// target row; an insert or a blank save (= delete) shifts entry numbers, so those
+    /// rebuild the list. A new row saved blank is just dropped. While closing, errors are
+    /// only logged — no message box on a closing window.
     private void CommitPendingEdit()
     {
         var box = _editingBox;
@@ -608,26 +672,45 @@ public partial class ClipboardHistoryWindow : Window
         if (box?.DataContext is not SlotRow row || _currentTab is not { } tab) return;
 
         var value = row.EditText.Replace("\r\n", "\n");
+        var blank = string.IsNullOrWhiteSpace(value);
         row.IsEditing = false;
-        if (value == row.Text) return;
+        if (row.IsNew && blank) { DropNewRow(row); return; }
+        if (!row.IsNew && value == row.Text) return;
         try
         {
-            _snippets.SetSlot(tab, row.Index, value);
-            row.Text = value;
-            row.Preview = PreviewOf(value);
+            if (row.IsNew) _snippets.InsertEntry(tab, row.Index, value);
+            else _snippets.SetEntry(tab, row.Index, value);   // blank = delete
+            if (!row.IsNew && !blank)
+            {
+                row.Text = value;
+                row.Preview = PreviewOf(value);
+                return;
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             if (_closing) LogService.Error($"Snippet save: {ex.Message}");
             else ShowError(ex.Message);
         }
+        if (_closing) return;
+        var index = row.Index;
+        Refresh();
+        SnippetList.SelectedItem = _slotRows.FirstOrDefault(r => r.Index == index) ?? _slotRows.LastOrDefault();
     }
 
     private void CancelEdit()
     {
         var box = _editingBox;
         _editingBox = null;
-        if (box?.DataContext is SlotRow row) row.IsEditing = false;
+        if (box?.DataContext is not SlotRow row) return;
+        row.IsEditing = false;
+        if (row.IsNew) DropNewRow(row);
+    }
+
+    private void DropNewRow(SlotRow row)
+    {
+        _slotRows.Remove(row);
+        Renumber();
     }
 
     private void RunSlotOp(Action op)
