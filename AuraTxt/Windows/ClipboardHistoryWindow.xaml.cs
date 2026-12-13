@@ -748,12 +748,28 @@ public partial class ClipboardHistoryWindow : Window
         await ClipboardService.PasteHistoryEntryAsync(_sourceHwnd, entry, plainText);
     }
 
+    /// Closes the window from outside (the clipboard-history hotkey's second press). Never
+    /// call Close() directly from outside — see OnClosing.
+    public void RequestClose() => SafeClose();
+
     private void SafeClose()
     {
         if (_closing) return;
         _closing = true;
-        CommitPendingEdit();   // closing (Esc, ×, clicking away) also saves an open edit
         Close();
+    }
+
+    /// [关键] Every close path (Esc, ×, clicking away, the hotkey, Alt+F4, app shutdown)
+    /// passes here, so `_closing` is set before anything else can react. The window
+    /// deactivates while it is being destroyed, and the Deactivated handler's SafeClose
+    /// would otherwise call Close() a second time — WPF throws "Cannot ... Close ... while
+    /// a Window is closing" (the hotkey used to call Close() directly, bypassing SafeClose,
+    /// and crashed this way while a slot was being edited). An open edit is saved here too.
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        _closing = true;
+        CommitPendingEdit();
+        base.OnClosing(e);
     }
 
     private void CloseBtn_Click(object sender, RoutedEventArgs e) => SafeClose();

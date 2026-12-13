@@ -52,7 +52,7 @@ public class HotkeyService
         {
             HotkeyManager.Current.AddOrReplace(ClipboardHistoryHotkeyId, key, mods, (_, _) =>
             {
-                if (ClipboardHistoryWindow.Current is { } open) { open.Close(); return; }
+                if (ClipboardHistoryWindow.Current is { } open) { open.RequestClose(); return; }
                 var source = ClipboardService.CaptureSourceWindow();
                 new ClipboardHistoryWindow(_clipHistory.History, settings, source).Show();
             });
