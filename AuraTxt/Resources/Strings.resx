@@ -55,8 +55,8 @@
   <data name="ClipHistory_HistoryTab" xml:space="preserve"><value>History</value></data>
   <data name="Common_OK" xml:space="preserve"><value>OK</value></data>
   <data name="Snippet_AddTab" xml:space="preserve"><value>New Tab</value></data>
-  <data name="Snippet_AddAbove" xml:space="preserve"><value>Add Above</value></data>
-  <data name="Snippet_AddBelow" xml:space="preserve"><value>Add Below</value></data>
+  <data name="Snippet_AddAbove" xml:space="preserve"><value>Insert Above</value></data>
+  <data name="Snippet_AddBelow" xml:space="preserve"><value>Insert Below</value></data>
   <data name="Snippet_MoveUp" xml:space="preserve"><value>Move Up</value></data>
   <data name="Snippet_MoveDown" xml:space="preserve"><value>Move Down</value></data>
   <data name="Snippet_Edit" xml:space="preserve"><value>Edit</value></data>

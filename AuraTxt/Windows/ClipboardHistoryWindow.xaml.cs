@@ -31,7 +31,7 @@ namespace AuraTxt.Windows;
 /// one per snippets/&lt;Name&gt;.txt (SPEC.md §5.12). Ctrl+Tab / Ctrl+Shift+Tab / Left /
 /// Right switch tabs. A snippet tab numbers and pastes exactly like History (0–9 on the
 /// first ten rows); pasting an entry also puts its text at the top of the history. Each
-/// entry has a hover/selected-only ⋯ button and a right-click menu (Add Above / Below,
+/// entry has a hover/selected-only ⋯ button and a right-click menu (Insert Above / Below,
 /// Move Up / Down, Edit, Delete).
 public partial class ClipboardHistoryWindow : Window
 {
@@ -65,7 +65,7 @@ public partial class ClipboardHistoryWindow : Window
     {
         /// Entry number in the file (counting only non-blank, non-comment lines).
         public int Index { get; init; }
-        /// Not in the file yet — an "Add Above / Below" row being typed.
+        /// Not in the file yet — an "Insert Above / Below" row being typed.
         public bool IsNew { get; init; }
 
         private string _number = "", _text = "", _preview = "", _editText = "";
