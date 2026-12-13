@@ -105,6 +105,10 @@ AuraTxt\
 │   ├── dark.json        Default dark theme
 │   └── *.json           Additional themes (see Themes section)
 │
+├── snippets\            Snippet tabs of the clipboard history window
+│   ├── <Tab name>.txt   One tab per file, one snippet per line
+│   └── _order.txt       Tab order
+│
 ├── icons\               SVG icon cache (auto-downloaded from lucide.dev)
 └── auratxt.log          Debug log (only created when launched with --log)
 ```

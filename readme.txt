@@ -1,5 +1,5 @@
 ====================================================================
- AuraTxt v3.1
+ AuraTxt v3.2
  A portable, highly customizable AI text assistant for Windows
 ====================================================================
 
@@ -36,8 +36,11 @@ WHAT YOU GET
   of the clipboard history window. Each tab is a plain .txt file in
   the snippets folder next to the exe (one snippet per line, \n for
   a line break); edit it in any editor or in the window itself.
-  Right-click a tab to add, move, open, rename, or delete it.
-  Pasting a snippet also puts it at the top of your history
+  Snippets are numbered and pasted with 0-9 just like the history;
+  click a snippet's "..." button or right-click it to insert, move,
+  edit, or delete. Right-click a tab to add, move, open, rename, or
+  delete it. Pasting a snippet also puts it at the top of your
+  history
 - Auto-close on unfocus: optionally close result windows as soon as
   you click anywhere else (off by default, set in auracfg's General
   Settings; pinned windows stay open)
@@ -45,17 +48,16 @@ WHAT YOU GET
   About window)
 
 --------------------------------------------------------------------
-WHAT'S NEW IN v3.1
+WHAT'S NEW IN v3.2
 --------------------------------------------------------------------
-- Clipboard history now survives a restart: it is saved (encrypted,
-  per Windows user) when you exit, shut down, or pause the service,
-  and restored on the next launch. A new tray item "Save Clipboard
-  History" saves it on demand
-- Edit Prompt (in a result window) now works and does more: it shows
-  which prompt file you're editing in the title bar; "Generate" uses
-  your edited prompt for just that run without changing the file; a
-  new "Save" button permanently overwrites the prompt file after you
-  confirm (previously, edits were silently ignored)
+- New snippet tabs in the clipboard history window (see above): a
+  vertical tab strip on the right edge replaces the version label;
+  History stays the first tab
+- The clipboard history window can now be resized
+- DeepL has been removed: the web service it relied on stopped
+  working. Any action that used DeepL now uses Google Translate
+- Fixed: Windows played its "ding" sound when a result window
+  auto-closed because you clicked elsewhere
 
 --------------------------------------------------------------------
 QUICK START
@@ -84,11 +86,11 @@ defaults included here and your customizations will be lost.
 
 Safe ways to upgrade:
   a) Extract this zip to a NEW folder, then copy your old
-     config.json, prompts\, profiles\, and themes\ over from your
-     previous install, OR
-  b) Back up config.json, prompts\, profiles\, and themes\ from
-     your old folder before overwriting it, then restore them
-     afterwards.
+     config.json, prompts\, profiles\, themes\, and snippets\ over
+     from your previous install, OR
+  b) Back up config.json, prompts\, profiles\, themes\, and
+     snippets\ from your old folder before overwriting it, then
+     restore them afterwards.
 
 Tip: auracfg automatically keeps a config.json.bak on every save
 from its Settings tool. If something goes wrong there, run
