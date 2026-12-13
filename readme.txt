@@ -53,11 +53,8 @@ WHAT'S NEW IN v3.2
 - New snippet tabs in the clipboard history window (see above): a
   vertical tab strip on the right edge replaces the version label;
   History stays the first tab
-- The clipboard history window can now be resized
 - DeepL has been removed: the web service it relied on stopped
   working. Any action that used DeepL now uses Google Translate
-- Fixed: Windows played its "ding" sound when a result window
-  auto-closed because you clicked elsewhere
 
 --------------------------------------------------------------------
 QUICK START
