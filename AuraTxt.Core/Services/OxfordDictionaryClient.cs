@@ -28,7 +28,7 @@ public class OxfordDictionaryClient
         else _http = _sharedHttp;
     }
 
-    // Monolingual English dictionary — no target-language parameter (unlike GTrans/DeepL/
+    // Monolingual English dictionary — no target-language parameter (unlike GTrans/
     // WordReference). Search endpoint auto-redirects to the definition page (e.g. hello_1).
     public async Task<string> DictionaryAsync(string word, CancellationToken ct = default)
     {

@@ -136,7 +136,7 @@ class ActionItem {
 ### 3.6 首次运行默认配置
 
 `ConfigService.Load()` 在文件不存在时生成并保存默认配置：
-- `Models["default"]`：DisplayName="Built-in"，含 7 个模型：`Google_Translate`（Alias=GTrans）、`Deepl_Translate`（Alias=DeepL，见 §9.2）、`Youdao_Dict`（Alias=Youdao）、`WordReference_Dict`（Alias=WordRef，见 §9.4）、`Oxford_Dict`（Alias=Oxford，见 §9.5）、`Terminal`（Alias=Terminal，见 §9.6）、`Clipboard_Paste`（Alias=Paste，见 §9.7），均 `Enabled=true`。
+- `Models["default"]`：DisplayName="Built-in"，含 6 个模型：`Google_Translate`（Alias=GTrans）、`Youdao_Dict`（Alias=Youdao）、`WordReference_Dict`（Alias=WordRef，见 §9.4）、`Oxford_Dict`（Alias=Oxford，见 §9.5）、`Terminal`（Alias=Terminal，见 §9.6）、`Clipboard_Paste`（Alias=Paste，见 §9.7），均 `Enabled=true`。
 - 3 个系统 action：`copy`（Icon=clipboard-copy，Hotkey 恒为空且锁定）、`speech`（Icon=speech，Hotkey=Ctrl+E）、`google`（Icon=search，Hotkey 默认空）。均 `IsSystem=true`、无 ModelId。
 
 ## 4. ConfigService（配置读写）
@@ -404,7 +404,7 @@ AdapterRegistry.Get(adapterType) → IAdapter
 IAdapter.CompleteAsync / StreamAsync(AdapterRequest, ct)
 ```
 
-内置模型（`providerId == "default"`）在 `AiClient.CompleteAsync/StreamAsync` 中最先拦截，交给 `BuiltinDispatch(model, action, selectedText, userInput, ct)` 按 `model.TargetModel` 路由到 `GoogleTranslateClient`、`DeeplClient`、`YoudaoClient`、`WordReferenceClient`、`OxfordDictionaryClient` 或 `TerminalClient`（见 §9.6），不走 adapter/profile 路径。`action`/`userInput` 仅 `Terminal` 需要（命令模板 = `action.Prompt`），其余内置模型不使用；WordReference 与 GTrans/DeepL 一样跟随 `Settings.TargetLanguage`（词典对固定为 `en{TargetLanguage}`）；Youdao 与 Oxford 不跟随——Youdao 是纯"外语→中文"单向词典（`/w/{lang}/` 路径段选的是查询词的**源**语言，不是释义语言，无法输出中文以外的语言），Oxford 是纯英英词典（该域名下不存在任何双语版本，实测 `/definition/english-chinese/...` 等 URL 均 404），两者架构上都不支持目标语言参数。
+内置模型（`providerId == "default"`）在 `AiClient.CompleteAsync/StreamAsync` 中最先拦截，交给 `BuiltinDispatch(model, action, selectedText, userInput, ct)` 按 `model.TargetModel` 路由到 `GoogleTranslateClient`、`YoudaoClient`、`WordReferenceClient`、`OxfordDictionaryClient` 或 `TerminalClient`（见 §9.6），不走 adapter/profile 路径。`action`/`userInput` 仅 `Terminal` 需要（命令模板 = `action.Prompt`），其余内置模型不使用；WordReference 与 GTrans 一样跟随 `Settings.TargetLanguage`（词典对固定为 `en{TargetLanguage}`）；Youdao 与 Oxford 不跟随——Youdao 是纯"外语→中文"单向词典（`/w/{lang}/` 路径段选的是查询词的**源**语言，不是释义语言，无法输出中文以外的语言），Oxford 是纯英英词典（该域名下不存在任何双语版本，实测 `/definition/english-chinese/...` 等 URL 均 404），两者架构上都不支持目标语言参数。
 
 ### 6.2 ProfileService
 
@@ -516,7 +516,7 @@ LogService：静态类，`Enabled`+`LogPath` 控制；`Info/Error/Raw` 三个方
 - 模型 ComboBox：`AllEnabledModelRefs()` 过滤掉 `default/Terminal` 与 `default/Clipboard_Paste`（均不适合"切换模型重跑同一段文本"这个场景，后者甚至不会打开本窗口，见 §9.7）；label 格式为 `"DisplayName / Alias"`，**内置模型例外**——本地剥掉 `AllEnabledModelRefs()` 返回的 `"Built-in / "` 前缀，只显示裸 Alias（如 `GTrans` 而非 `Built-in / GTrans`），配合下面的颜色区分已经足够识别，不需要文字前缀重复一遍。**[关键] 内置/自定义颜色区分**：`ComboBox.ItemTemplate` 里对 `IsBuiltIn` 做 `DataTrigger`——`True` 时 `Foreground={DynamicResource Accent}` + `FontWeight=Bold`，`False` 走默认 `TextPrimary`；该模板同时套用到下拉列表项和收起后的选中框显示（WPF `ItemTemplate` 默认行为），不需要额外的 `SelectionBoxItemTemplate`。初选 `action.ModelId`（若为 `default/Terminal`，即 action 本身绑定 Terminal 但 `TerminalUseConsoleWindow=false` 走到了这里，ComboBox 不选中任何项——不影响本次结果已用 Terminal 正常渲染，只是那次打开时选择器显示为空，可正常切到其他条目）。**内置模型显示顺序 = `Models["default"].Models` 的实际数组顺序**（跟 `AllEnabledModelRefs()` 保持一致，不额外排序）——升级用户的配置文件里新内置模型是通过 `EnsureBuiltinModel` 迁移守卫追加在数组末尾的，顺序取决于升级历史；想要别的顺序需要用户自己在 config.json（或未来的 auracfg 编辑功能）里调整 `Models["default"].Models` 数组顺序，WPF 层不再维护一份独立的固定显示顺序表。**SelectionChanged 持久化 [关键]**：重新 `Load()` 最新配置 → 找到同 Id 的 action → 只改其 `ModelId` → `Save()`（read-modify-write，不得把窗口持有的旧快照整体写回，否则覆盖 auracfg 并发修改）。
 - 打开即执行 `RunAsync()`：
   - `PromptService.Resolve(action.Prompt)` 得到 prompt 文本；占位符替换：`{SelectedText}`→选中文本，`{UserInput}`→空串，`{TargetLanguage}`→`Settings.TargetLanguage`（原始代码如 `"zh-CN"`/`"de"`，不转换成语言名称，缺省回落 `"zh-CN"`）。**[关键]** system prompt 只经 `PromptService.Resolve`，不做任何占位符替换——`{SelectedText}`/`{UserInput}`/`{TargetLanguage}` 写在 system prompt 里不会被替换，会原样输出。
-  - 显示 "Processing…"，调用 `AiClient.StreamAsync(providerId, provider, model, action, selectedText, "", ct)`。内置模型（Google_Translate/Deepl_Translate/Youdao_Dict/WordReference_Dict/Oxford_Dict）在 AiClient 内部拦截路由，不需要 ResultWindow 特殊处理。
+  - 显示 "Processing…"，调用 `AiClient.StreamAsync(providerId, provider, model, action, selectedText, "", ct)`。内置模型（Google_Translate/Youdao_Dict/WordReference_Dict/Oxford_Dict）在 AiClient 内部拦截路由，不需要 ResultWindow 特殊处理。
   - `await foreach` 流式 delta，**首个 chunk 到达时先清空再 AppendText**；持 `CancellationTokenSource`，重跑/关窗时 Cancel；`OperationCanceledException` 静默；其他异常追加 `[Error] {message}`（含 inner）。
 - 关闭行为：`Closed` → `IsResultWindowOpen=false`、`MenuSuppressUntil = now + AppState.ResultWindowClosedCooldownMs`（见 §5.3）、取消流。**失焦自动关闭仅在 `Settings.AutoCloseOnUnfocus=true` 时生效（默认关）**：`Deactivated` 和 `GlobalHookService.OnMouseDown`（任意鼠标键）都调用窗口的 `CloseOnUnfocus()` → `SafeClose()`；`SafeClose` 受 `_closing/_editing/_pinned` 三守卫（Pin 按钮切换 `_pinned`，pin 住的窗口不会自动关）。**[关键] 不能只靠 `Deactivated`**：窗口从不激活的 ActionMenu 或热键弹出时，前台通常仍是源应用，窗口根本没被激活过，`Deactivated` 永远不会触发——所以由全局鼠标钩子兜底：`WindowFromPoint`+`GetAncestor(GA_ROOT)` 取点击处的顶层窗口，属于 AuraTxt 自身进程（窗口本身、模型下拉框弹出层、PromptEditDialog、右键菜单、其他 pin 住的结果窗口）则忽略，否则关闭所有未 pin 的结果窗口。
 - **键盘 [关键]**：`PreviewKeyDown`（隧道事件，必须用 Preview——TextBox 会吞 KeyDown）：Esc 关闭；其余单字母快捷键 P(Edit)/G(Regen)/R(Replace)/C(CopyAll)/T(Pin) **仅在无修饰键且焦点不在可编辑 TextBox 时生效**——保证 Ctrl+C 隧道到 TextBox 复制选区、输入框打字不被劫持。
@@ -590,15 +590,10 @@ LogService：静态类，`Enabled`+`LogPath` 控制；`Info/Error/Raw` 三个方
 - `GenerateTk(text, tkk="0.0")`：移植自网页版 tk 算法——文本转 UTF-8 字节序列（含代理对处理），逐字节经变换 `"+-a^+6"`，收尾 `"+-3^+b+-f"`，异或 tkk 小数部分，负数修正，mod 1e6，返回 `"{a}.{a^h}"`。位运算用 long + `0xFFFFFFFFL` 掩码模拟 JS 32 位溢出。需单元测试锁定该算法。
 - 共享 static HttpClient（30s 超时）。
 
-### 9.2 DeeplClient
+### 9.2 DeeplClient（已移除）
 
-- `POST https://www2.deepl.com/jsonrpc`，方法 `LMT_handle_jobs`；请求体：单个 job（整段文本不切句，与 GoogleTranslateClient 一样一次性发送），`lang.source_lang_user_selected`（`from=="auto"` 时传 `"auto"`，否则传目标两字母码）、`lang.user_preferred_langs=[from=="auto"?"EN":sourceCode, targetCode]`、`lang.target_lang`、`priority=1`、`timestamp`。
-- **[关键] 反爬签名校验**：直接照搬网页版请求体会稳定收到 `429 Too many requests`（错误码 1042911）——这不是真限流，是 DeepL 服务端校验序列化后的 `"method"` 键前后空格是否与浏览器版 JS 对给定 `id` 计算出的一致。移植自开源 DeepL 逆向工具（deeplx 等）已知公式：`(id+5)%29==0 || (id+3)%13==0` 为真时用 `"method" : "LMT_handle_jobs"`（冒号前后各一空格），否则用 `"method": "LMT_handle_jobs"`（冒号后一空格，`System.Text.Json` 默认输出）。`id` 每次请求用 `Random.Shared.Next(1, 1_000_000)` 现取，不固定。`NeedsMethodSpace(id)`/`ToDeeplCode(code)` 为 public static 纯函数，单元测试锁定。
-- `timestamp` 公式与网页版一致：`iCount` = 文本中 `'i'` 字符个数，`c = 1 + iCount`，`timestamp = now + (c - now % c)`（`now` = Unix 毫秒）。
-- 响应 JSON 顶层若含 `error` 字段（如反爬校验失败）→ 抛 `InvalidOperationException`；否则取 `result.translations[0].beams[0].postprocessed_sentence`。
-- 语言码转换 `ToDeeplCode`：复用应用内 Google 风格代码（如 `"zh-CN"`、`"ja"`），取 `-` 前部分转大写（`"zh-CN"→"ZH"`）；不做支持语言白名单校验，交给 DeepL 服务端判定。
-- 共享 static HttpClient（30s 超时，UA + Referer/Origin=`https://www.deepl.com/`）。
-- 内部私有 API，未来可能被 DeepL 无预警调整或加强反爬，稳定性弱于 GoogleTranslateClient/YoudaoClient；坏了属预期风险，非代码 bug。
+- 2026-12-13 删除。它调用的网页版私有接口 `www2.deepl.com/jsonrpc`（`LMT_handle_jobs`）已被 DeepL 停用：仍返回 HTTP 200，但"译文"是一段固定的"请更新到最新版本"提示。DeepLX 等逆向工具改为冒充 DeepL iOS App（伪造 UA、设备标识和 Safari TLS 指纹），属于绕过反滥用检查，且 .NET 在 Windows 上无法伪造 TLS 指纹，不采用。
+- **[关键] 迁移**：`ConfigService.Load()` 的 `RemoveRetiredBuiltinModel(cfg, "Deepl_Translate", "Google_Translate")` 把旧 config.json 里的 `Deepl_Translate` 从 `Models["default"]` 去掉，并把 `ModelId == "default/Deepl_Translate"` 的 action 改指向 `default/Google_Translate`；只改内存，下次 `Save()` 才落盘（与 `EnsureBuiltinModel` 同一契约）。
 
 ### 9.3 YoudaoClient
 
@@ -787,7 +782,6 @@ gh release create vX.Y AuraTXT.zip AuraTXT_self_contained.zip --title "AuraTxt v
 - ConfigService：默认生成（含 3 内置模型/3 系统 action）、Save/Load 往返、原子保存无 .tmp 残留、备份/恢复、`EnsureBuiltinModel` 迁移守卫（老 config.json 缺 Terminal 时 Load() 后内存中补全，磁盘文件不变）。
 - HotkeyValidator：格式/保留键/冲突。
 - GoogleTranslateClient.GenerateTk：已知输入输出锁定算法。
-- DeeplClient.ToDeeplCode/NeedsMethodSpace（public static 纯函数）：语言码转换、反爬空格公式。实际 HTTP 请求（`www2.deepl.com/jsonrpc`）不纳入常规 xunit 套件，改由手动验证覆盖。
 - WordReferenceClient.ToWordReferenceCode（public static 纯函数）：语言码转换。实际 HTTP 请求（`wordreference.com`）与 HTML 提取（含 `enen` 边界情况的 style 剥离）不纳入常规 xunit 套件，改由手动验证覆盖。
 - OxfordDictionaryClient：无语言码转换（纯英英，无 `to` 参数），没有可单测的纯函数，与 YoudaoClient 同一处理方式——不纳入常规 xunit 套件，改由手动验证覆盖。
 - ProfileService：EnsureScaffold 播种嵌入 profile；Resolve 自动 glob 匹配（DeepSeek/Llama/Qwen3）；优先级（qwen3-next-instruct > qwen3-thinking）；Gemini 模型路由到 gemini_native profile；显式 ProfileId；不匹配时 fallback；adapter 不兼容时异常；openai profile 不返回给 gemini adapter。
@@ -814,7 +808,7 @@ gh release create vX.Y AuraTXT.zip AuraTXT_self_contained.zip --title "AuraTxt v
 3. 双击选词 → 菜单弹出；菜单已开时双击其他词 → 原地更新不闪烁。
 4. 纯点击不弹菜单、不污染剪贴板；点掉菜单后立刻重选同词可再弹。
 5. 点击 AI action → 结果窗流式输出；切模型立即生效并写回 config；R 重跑、P 改 prompt 重跑、C 复制全部、T 置顶、Esc 关闭；选中部分文本 Ctrl+C 只复制选区；交互窗输入框可正常输入含 p/r/c/t 的单词。
-6. GTrans/DeepL/Youdao/WordReference/Oxford 无 key 可用；speech 朗读；copy 复制；google 打开默认浏览器搜索选中文本。
+6. GTrans/Youdao/WordReference/Oxford 无 key 可用；speech 朗读；copy 复制；google 打开默认浏览器搜索选中文本。
 7. 热键在任意应用触发对应 action；Pause 后划词与热键全部失效，Resume 恢复。
 8. auracfg：增删 provider/model/action、测试连接（NIM/Gemini/generic 各自正确报错与成功）、doctor、批量命令；禁用的模型不出现在 WPF 模型选择中，auracfg 列表中灰显。
 9. 改 themes/*.json 或切主题 + Reload Settings → 颜色热更新。

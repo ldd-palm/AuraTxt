@@ -59,7 +59,7 @@ public class ConfigService
                 EnsureSystemAction(cfg, "speech", "Speech", "speech",         "Ctrl+E");
                 EnsureSystemAction(cfg, "google", "Google", "search",         "");
                 EnsureBuiltinModel(cfg, "Terminal", "Terminal");
-                EnsureBuiltinModel(cfg, "Deepl_Translate", "DeepL");
+                RemoveRetiredBuiltinModel(cfg, "Deepl_Translate", "Google_Translate");
                 EnsureBuiltinModel(cfg, "WordReference_Dict", "WordRef");
                 EnsureBuiltinModel(cfg, "Oxford_Dict", "Oxford");
                 EnsureBuiltinModel(cfg, "Clipboard_Paste", "Paste");
@@ -124,6 +124,19 @@ public class ConfigService
         def.Models.Add(new ModelEntry { TargetModel = targetModel, Alias = alias, Enabled = true });
     }
 
+    /// Migration guard for a removed built-in (e.g. DeepL, retired 2026-12-13 when its web
+    /// API stopped working): drops it from Models["default"] and repoints actions that used
+    /// it to `replacement`, in-memory only — same non-destructive contract as
+    /// EnsureBuiltinModel; the file changes on the next explicit Save.
+    private static void RemoveRetiredBuiltinModel(ConfigRoot cfg, string targetModel, string replacement)
+    {
+        if (cfg.Models.TryGetValue("default", out var def))
+            def.Models.RemoveAll(m => m.TargetModel == targetModel);
+        foreach (var a in cfg.Actions)
+            if (string.Equals(a.ModelId, "default/" + targetModel, StringComparison.OrdinalIgnoreCase))
+                a.ModelId = "default/" + replacement;
+    }
+
     /// Migration guard: rewrites absolute prompt-file paths that live inside the portable
     /// folder to paths relative to AppContext.BaseDirectory, in-memory only (not persisted
     /// until the next explicit Save) — mirrors EnsureBuiltinModel's non-destructive contract.
@@ -166,7 +179,6 @@ public class ConfigService
             Models      = new()
             {
                 new ModelEntry { TargetModel = "Google_Translate",   Alias = "GTrans",   Enabled = true },
-                new ModelEntry { TargetModel = "Deepl_Translate",    Alias = "DeepL",    Enabled = true },
                 new ModelEntry { TargetModel = "Youdao_Dict",        Alias = "Youdao",   Enabled = true },
                 new ModelEntry { TargetModel = "WordReference_Dict", Alias = "WordRef",  Enabled = true },
                 new ModelEntry { TargetModel = "Oxford_Dict",        Alias = "Oxford",   Enabled = true },

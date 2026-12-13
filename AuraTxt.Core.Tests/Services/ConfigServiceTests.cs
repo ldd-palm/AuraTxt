@@ -18,14 +18,13 @@ public class ConfigServiceTests : IDisposable
         var cfg = _svc.Load();
         Assert.True(cfg.Models.ContainsKey("default"));
         var def = cfg.Models["default"];
-        Assert.Equal(7, def.Models.Count);
+        Assert.Equal(6, def.Models.Count);
         Assert.Equal("Google_Translate",   def.Models[0].TargetModel);
-        Assert.Equal("Deepl_Translate",    def.Models[1].TargetModel);
-        Assert.Equal("Youdao_Dict",        def.Models[2].TargetModel);
-        Assert.Equal("WordReference_Dict", def.Models[3].TargetModel);
-        Assert.Equal("Oxford_Dict",        def.Models[4].TargetModel);
-        Assert.Equal("Terminal",           def.Models[5].TargetModel);
-        Assert.Equal("Clipboard_Paste",    def.Models[6].TargetModel);
+        Assert.Equal("Youdao_Dict",        def.Models[1].TargetModel);
+        Assert.Equal("WordReference_Dict", def.Models[2].TargetModel);
+        Assert.Equal("Oxford_Dict",        def.Models[3].TargetModel);
+        Assert.Equal("Terminal",           def.Models[4].TargetModel);
+        Assert.Equal("Clipboard_Paste",    def.Models[5].TargetModel);
     }
 
     [Fact]
@@ -44,17 +43,20 @@ public class ConfigServiceTests : IDisposable
     }
 
     [Fact]
-    public void Load_InjectsDeeplBuiltin_ForExistingConfigMissingIt()
+    public void Load_RemovesRetiredDeeplBuiltin_AndRepointsItsActionsToGoogle()
     {
-        // Simulate an old config.json saved before the DeepL built-in existed.
+        // Simulate a config.json saved while the (now removed) DeepL built-in existed.
         var cfg = _svc.Load();
-        cfg.Models["default"].Models.RemoveAll(m => m.TargetModel == "Deepl_Translate");
+        cfg.Models["default"].Models.Insert(1,
+            new ModelEntry { TargetModel = "Deepl_Translate", Alias = "DeepL", Enabled = true });
+        cfg.Actions.Add(new ActionItem { Id = "tr", Name = "Translate", ModelId = "default/Deepl_Translate" });
         _svc.Save(cfg);
         var onDiskBefore = File.ReadAllText(_tmpPath);
 
         var reloaded = _svc.Load();
 
-        Assert.Contains(reloaded.Models["default"].Models, m => m.TargetModel == "Deepl_Translate");
+        Assert.DoesNotContain(reloaded.Models["default"].Models, m => m.TargetModel == "Deepl_Translate");
+        Assert.Equal("default/Google_Translate", reloaded.Actions.Single(a => a.Id == "tr").ModelId);
         Assert.Equal(onDiskBefore, File.ReadAllText(_tmpPath)); // in-memory only, not persisted
     }
 

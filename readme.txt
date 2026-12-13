@@ -11,7 +11,7 @@ it up, drafts a reply, or sends it to any AI model you configure.
 WHAT YOU GET
 --------------------------------------------------------------------
 - Instant trigger: drag-select or double-click text in any app
-- 5 built-in free models, no API key needed: Google Translate, DeepL,
+- 4 built-in free models, no API key needed: Google Translate,
   Youdao Dictionary, WordReference, and Oxford Learner's Dictionary
 - Connect any OpenAI-compatible or Gemini API for custom AI actions
 - Interactive window: type an instruction, get AI output (email
@@ -67,7 +67,7 @@ QUICK START
 4. To configure providers, models, and actions: right-click the
    tray icon -> Settings (opens auracfg.exe)
 
-No API key is required to start -- Google Translate, DeepL, Youdao
+No API key is required to start -- Google Translate, Youdao
 Dictionary, WordReference, and Oxford Learner's Dictionary all work
 out of the box.
 

@@ -196,7 +196,7 @@ public partial class ResultWindow : Window
     private void EditBtn_Click(object sender, RoutedEventArgs e)
     {
         // Built-in models don't use custom prompts — show read-only notice instead.
-        if (_activeModel?.model.TargetModel is "Google_Translate" or "Deepl_Translate" or "Youdao_Dict" or "WordReference_Dict" or "Oxford_Dict")
+        if (_activeModel?.model.TargetModel is "Google_Translate" or "Youdao_Dict" or "WordReference_Dict" or "Oxford_Dict")
         {
             _editing = true;
             try

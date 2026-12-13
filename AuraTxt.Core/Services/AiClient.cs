@@ -125,7 +125,6 @@ public class AiClient
         return model.TargetModel switch
         {
             "Google_Translate"   => await new GoogleTranslateClient().TranslateAsync(selectedText, "auto", lang, ct),
-            "Deepl_Translate"    => await new DeeplClient().TranslateAsync(selectedText, "auto", lang, ct),
             "Youdao_Dict"        => await new YoudaoClient().DictionaryAsync(selectedText, ct),
             "WordReference_Dict" => await new WordReferenceClient().DictionaryAsync(selectedText, lang, ct),
             "Oxford_Dict"        => await new OxfordDictionaryClient().DictionaryAsync(selectedText, ct),
