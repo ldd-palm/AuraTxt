@@ -369,6 +369,17 @@ ActionProcessed LastProcessedText=T   SelectionActioned=true
 - **[关键] 排除 AuraTxt 自己造成的剪贴板变化**：划词取词（目标应用响应模拟 Ctrl+C 的写入 + 我们的恢复写入）、Replace、从历史窗粘贴，都包在 `ClipboardService.BeginOwnWrite()/EndOwnWrite()` 之间。`WM_CLIPBOARDUPDATE` 是异步投递的，通知可能在写入结束后才被处理，所以除了"当前有自己的写入在进行"外，还记下最近一次自己写入覆盖的序号区间 `[_ownSeqFrom, _ownSeqTo]`，落在区间内的变化同样跳过。代价：用户恰好在这个区间内的真实复制也会被漏记，罕见、可接受。**ResultWindow/InteractiveWindow/ActionMenu 的 Copy 按钮写入不排除**——那是用户主动复制，应该进历史（与 Ditto 行为一致）。
 - 托盘 Pause 注销所有热键（含剪贴板历史热键，Pause 期间打不开历史窗），但**不停止记录**；Resume 后重新注册、可以呼出。只有总开关关闭或热键为空才停止记录。
 
+### 5.12 常用文本 Tab（SnippetStore + SnippetFile + SnippetTabOrder，Core）[关键]
+
+- **目录**：`{exe 目录}/snippets/`（便携；`ListTabs()` 时不存在则创建）。每个 `<Name>.txt` 是一个 Tab，Tab 名＝文件名（去 `.txt`）。**Tab 完全由文件决定**：文件不存在就没有这个 Tab；以 `_` 开头的文件不当 Tab（`_order.txt` 就是这样排除的）。
+- **顺序**：`snippets/_order.txt`，首行 `--//--` 注释，之后每行一个 Tab 名。`SnippetTabOrder.Reconcile(order, files)`：列表里有文件的按列表顺序（大小写不敏感，重复只算一次）→ 有文件但不在列表里的（外部手动新建）按文件名排在最后 → 列表里但没文件的忽略；下次任何写入顺序的操作都会把对账结果整个写回，顺带清掉失效的名字。不用文件名前缀控制顺序。
+- **[关键] 文件格式（`SnippetFile`）：一行一条**。除注释外第 N 行＝槽位 N-1；空行（含纯空白行）＝空槽位；以 `--//--` 开头的行是注释，任何位置都行，不显示、不占槽位。转义只有两个：`\n`＝换行、`\\`＝字面反斜杠（所以 `\\n` 是字面的 `\n`）；其他反斜杠序列原样保留（手写 `C:\temp` 不会被破坏，但手写 `C:\new` 会变成换行——格式本身的代价）。显示槽位数＝max(20, 非注释行数)。读取兼容 BOM、CRLF/LF/CR；写回统一 UTF-8 无 BOM + CRLF。写回时 `Normalize`：注释保持原位，非注释行补足到 20 行、超过 20 行时去掉尾部的空行（文件里始终留着 20 个空行方便手工编辑）。已知限制：内容以 `--//--` 开头的槽位会被当成注释。
+- **[关键] 不缓存、写前重读**：每次打开窗口/切换到某个 Tab 都重新读文件；编辑/删除槽位时 `SnippetStore` 先从磁盘重读、只改那一行、立即写回——用户在外部编辑器里刚改的其他行不会被覆盖。不用 FileSystemWatcher。文件被外部删除或读不了：`ReadSlots` 返回 null，窗口把该 Tab 去掉、退回历史 Tab，不弹错。
+- **新建 Tab**（`CreateTab(name, position, header)`）：`FileMode.CreateNew` 写模板（`--//-- <本地化说明>` + 20 个空行），再把名字插到 `position` 写回顺序。**名字校验**（`Validate`）：非空、不超过 64 字符、首尾无空格、不以 `_` 或 `.` 开头、不以 `.` 结尾、不含 `Path.GetInvalidFileNameChars()`（`\ / : * ? " < > |` 等），且与已有 Tab 不重名（大小写不敏感；重命名时排除自己，允许只改大小写）。
+- **重命名**：`File.Move` 后更新顺序里的名字、位置不变；文件被占用导致失败时抛 IOException，窗口提示原因，不改动任何东西。**删除 Tab**：窗口层用 `Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(..., RecycleOption.SendToRecycleBin)` 移到回收站，再 `SaveOrder()`。上移/下移：顺序里和相邻项对调。
+- **粘贴常用文本**：内容写入剪贴板并粘贴回原窗口（走 `PasteHistoryEntryAsync`，包在 `BeginOwnWrite` 里），**同时 `History.Add` 放到历史第一位**（已有相同文本则移到最前），方便下次直接 Ctrl+V。常用文本文件本身不改动。
+- 常用文本是**明文**存储（有意为之，方便直接编辑），不要放密码——与 DPAPI 加密的剪贴历史不同。
+
 ## 6. AiClient + Profile + Adapter 层（位于 Core）
 
 ### 6.1 总体架构
@@ -538,7 +549,12 @@ LogService：静态类，`Enabled`+`LogPath` 控制；`Info/Error/Raw` 三个方
 - 列表：最新在前；**只有前 10 行显示 0–9 行号**（0＝最新），其余无行号；一次显示 10 行（`MaxHeight` 300 = 10×30），更多的用方向键滚动。
 - 按键（`PreviewKeyDown`）：**0–9（含小键盘）直接粘贴对应行，不需要 Enter**；↑/↓ 移动选中；Enter 粘贴选中行（带格式）；`Settings.ClipboardHistoryPlainTextKey`（默认 Shift+Enter）以纯文本粘贴；双击行＝Enter。
 - **[关键] 搜索框只能点击进入**（`IsTabStop=False`，打开时焦点在列表）——避免数字键误输入；焦点在搜索框时数字键是输入字符、不触发粘贴，↑/↓/Enter 仍作用于列表。输入即筛选（`ClipboardHistory.Search`，对纯文本做大小写不敏感的子串匹配），行号对应筛选后的行。Esc：搜索框有字→清空并回到列表；搜索框空但有焦点→回到列表；否则关闭窗口。
-- 失焦（`Deactivated`）即关闭——与 `AutoCloseOnUnfocus` 设置无关。
+- 失焦（`Deactivated`）即关闭——与 `AutoCloseOnUnfocus` 设置无关。**例外**：窗口自己弹出的对话框/消息框（新建、重命名 Tab 的输入框，删除确认，错误提示）期间不关（`_modalDepth` 计数），关掉对话框后重新 `Activate()`。右键菜单是 Popup，不会让窗口失焦。
+- **[关键] 右侧竖向 Tab 栏**（替代原来的"AuraTxt - VerX.Y"竖排版本标签，版本号在 About 窗口里看；列宽 26）：从上到下 ✕（固定，不随滚动）→ 历史 → 2px `Accent` 分组线 → 各常用文本 Tab（之间留 2px 间隙）→ ＋（在最后追加一个 Tab）。**Chrome 式外观**：整列铺 `TitleBarFill` 底色；每个 Tab 右侧（外侧）圆角 7、左侧贴着列表；选中的 Tab 用内容区同色 `SurfaceElevated` 填充 + `Divider` 描边，看起来和左边的列表连成一体。Tab 文字 12px、旋转 90°，最长约 124px（≈10 个汉字），更长才截断加省略号，ToolTip 显示全名。**[关键]** 旋转的 TextBlock 必须先 `Measure` 再设显式 `Width`＝min(文字实际宽度, 124)，否则 `LayoutTransform` 会把 26px 的列宽当成它旋转前的宽度，"Personal" 都会被截成 "Pe…"。Tab 多了竖向滚动（隐藏滚动条，滚轮滚动，切换后 `BringIntoView`）。
+  - **[关键] 选中靠"连体底色 + 竖条"、历史靠形状，互不占用**：选中＝`SurfaceElevated` 底 + `Divider` 描边 + 左侧 3px `Accent` 竖条 + `TextPrimary` 字（Grey 主题里 `TitleBarFill` 与 `SurfaceElevated` 完全相同，那时靠描边和竖条）；历史 Tab 的身份＝正立的 Segoe Fluent Icons History 图标（`E81C`，Win10 回退 Segoe MDL2 Assets）+ SemiBold + 下方分组线；未选中时历史用 `TextPrimary`、常用文本 Tab 用 `TextSecondary`；悬停 `BtnFillHover`。**不要用 `Accent` 当文字色**（Gold 主题 `#C6A75C` 在 `#F3ECD8` 上对比度约 2:1），**也不要用底色标识历史**（Gold/Blue/Grey 主题里 `CmbHighlight` 与 `SurfaceElevated` 几乎一样，选中主要靠竖条）。不新增主题颜色键。
+  - 历史 Tab 没有右键菜单。常用文本 Tab 右键：从上面增加 / 从下面增加 / 上移 / 下移（首个、末个时分别置灰）/ 编辑（`Process.Start` + `UseShellExecute` 用系统默认程序打开 .txt，窗口随之失焦关闭）/ 重命名 / 删除（确认后进回收站）。不支持鼠标拖动排序。规则见 §5.12。
+  - 切换 Tab：点击、Ctrl+Tab / Ctrl+Shift+Tab（循环）、←/→（焦点在搜索框时 ←/→ 留给光标）。打开窗口默认在历史 Tab。搜索只筛当前 Tab。
+- **常用文本 Tab 的列表**（`SnippetList`，与 `HistoryList` 共用行样式 `RowContainerStyle`，行高 ≥30）：每行槽位号（0 起）、内容预览（多行折成一行），行内没有图标。**0–9 不是粘贴快捷键**（只有历史 Tab 有）；↑/↓ + Enter、纯文本键或双击粘贴，空槽位不粘贴。**槽位右键菜单**（`ContextMenuOpening` 时按鼠标下的行现建，先选中该行；点到行以外的空白处不弹）：上移 / 下移（第一个、最后一个槽位分别置灰；在文件里和相邻行对调，`SnippetFile.MoveSlot`）/ 编辑 / 删除（空槽位置灰）。编辑→该行就地变成**多行**输入框，原内容原样保留（真实换行，不显示转义形式）可直接修改；下方一行灰色小字提示"Ctrl+Enter 保存，Esc 放弃修改"。**Enter 换行、Ctrl+Enter 保存、Esc 放弃**；**自动保存**：焦点离开输入框（点其他行、搜索框、弹出对话框、窗口失焦）走 `LostKeyboardFocus` 保存；点 Tab（不可聚焦、不会移走焦点）在 `SelectTab` 里先保存；关窗（Esc、✕、点到窗外）在 `SafeClose` 里先保存（关窗时出错只记日志不弹框）；在别的行上右键也先保存再弹菜单。保存只就地更新该行（不重建列表），内容没变不写文件。**[关键]** `SlotRow` 的属性必须全部发 `PropertyChanged`——编辑框的绑定在行创建时就读了 `EditText`，不通知的话进入编辑时框里是空的，看起来像原内容被清掉（真实 bug，2026-12-12）。**[关键]** 输入框有焦点时 `PreviewKeyDown` 一开头就放行所有其他按键，否则输入数字/Enter 会触发粘贴并关窗。删除→直接删掉该行、后面的前移，不确认。
 - 粘贴：**[关键] 先 `Close()` 再粘贴**（同 Replace，见 CLAUDE.md "Window closing race"）→ `History.MoveToTop(entry)` → `ClipboardService.PasteHistoryEntryAsync(sourceHwnd, entry, plainText)`：写入 UnicodeText（非纯文本时附带记录下来的 HTML/RTF）→ `SetForegroundWindow(source)` → 150ms 后复核前台 → 模拟 Ctrl+V（与 `ReplaceInSourceWindowAsync` 共用 `PasteIntoWindowAsync`）。这次写入是 AuraTxt 自己的，不会被历史重复记录（§5.11）。
 
 ## 8. Prompt 系统（PromptService，static）
@@ -781,6 +797,7 @@ gh release create vX.Y AuraTXT.zip AuraTXT_self_contained.zip --title "AuraTxt v
 - GlobMatcher：精确匹配、* 通配、区分大小写选项。
 - JsonPathSetter：顶层注入、点路径深层注入、多次调用不覆盖。
 - ClipboardHistory：最新在前、空白忽略、重复文本移到最前不增长且保留新格式、去重区分大小写、超容量丢最旧、缩容裁剪、容量下限 1、MoveToTop（含已被挤出时 no-op）、Search（空查询返回全部、大小写不敏感子串、保持顺序、不匹配富文本格式）；`AppSettings.IsClipboardHistoryActive`（开关×热键组合）且不被序列化进 config.json。`ClipboardHistoryService` 的真实剪贴板监听、`ClipboardHistoryWindow` 的按键/粘贴不纳入常规 xunit 套件，改由手动验证覆盖（见 §14）。
+- 常用文本（`SnippetTests.cs`）：`SnippetFile` 转义往返（`\n`、`\\n`、`\\`、未知反斜杠序列保留）、注释跳过、空行＝空槽位、补足 20、超过 20 全显示、CRLF/LF/BOM、改一行不动注释、越界写入补空槽位、删除后前移且仍补足 20、尾部空行裁剪、模板；`SnippetTabOrder` 对账（列表优先、未列出的按名排后、缺文件忽略、重复只算一次）、插入位置、上移/下移边界、重命名保位；`SnippetStore`（临时目录）跳过 `_` 文件、按位置新建、重复新建抛错、写前重读保留外部编辑、删除前移、重命名/移动、缺文件返回 null、名字校验（含只改大小写的重命名）。
 - ConfigRoot：AllEnabledModel* 过滤 disabled、内置恒在（含第三个内置模型，验证不再依赖硬编码的 Google_Translate/Youdao_Dict 查找）、ResolveModel 边界。
 - PromptService.IsFileRef：单行路径 true、多行含 `/` 的内联 false（回归）、Resolve 文件/内联/空。
 - PromptService.ResolveFullPath/ToRelativeIfInsideBase：相对路径锚定 BaseDirectory 解析、绝对路径原样透传；BaseDirectory 内绝对路径转相对、目录外/已相对/内联文本/文件不存在均不变；`Resolve()` 经相对路径读取真实文件内容（回归——曾经相对路径会被错误地当作相对于进程当前工作目录解析）。

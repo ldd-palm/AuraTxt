@@ -32,6 +32,12 @@ WHAT YOU GET
   filter. History is restored on the next launch (saved encrypted,
   next to the exe). On by default; toggle it and change the hotkey,
   size, and plain-text key in auracfg's General Settings
+- Snippet tabs: keep frequently used text in tabs on the right edge
+  of the clipboard history window. Each tab is a plain .txt file in
+  the snippets folder next to the exe (one snippet per line, \n for
+  a line break); edit it in any editor or in the window itself.
+  Right-click a tab to add, move, open, rename, or delete it.
+  Pasting a snippet also puts it at the top of your history
 - Auto-close on unfocus: optionally close result windows as soon as
   you click anywhere else (off by default, set in auracfg's General
   Settings; pinned windows stay open)

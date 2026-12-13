@@ -41,4 +41,21 @@
   <data name="PromptEdit_SaveConfirmFormat" xml:space="preserve"><value>保存すると {0} が完全に上書きされます。続行しますか？</value></data>
   <data name="PromptEdit_SaveFailedFormat" xml:space="preserve"><value>保存に失敗しました：{0}</value></data>
   <data name="PromptEdit_InlineNoFile" xml:space="preserve"><value>(インラインのプロンプト — ファイルなし)</value></data>
+  <data name="ClipHistory_HistoryTab" xml:space="preserve"><value>履歴</value></data>
+  <data name="Common_OK" xml:space="preserve"><value>OK</value></data>
+  <data name="Snippet_AddTab" xml:space="preserve"><value>新しいタブ</value></data>
+  <data name="Snippet_AddAbove" xml:space="preserve"><value>上に追加</value></data>
+  <data name="Snippet_AddBelow" xml:space="preserve"><value>下に追加</value></data>
+  <data name="Snippet_MoveUp" xml:space="preserve"><value>上へ移動</value></data>
+  <data name="Snippet_MoveDown" xml:space="preserve"><value>下へ移動</value></data>
+  <data name="Snippet_Edit" xml:space="preserve"><value>編集</value></data>
+  <data name="Snippet_Rename" xml:space="preserve"><value>名前の変更</value></data>
+  <data name="Snippet_Delete" xml:space="preserve"><value>削除</value></data>
+  <data name="Snippet_NameLabel" xml:space="preserve"><value>タブ名:</value></data>
+  <data name="Snippet_NameInvalid" xml:space="preserve"><value>名前は空にできません。_ または . で始めること、. で終わること、\ / : * ? &quot; &lt; &gt; | を含めることはできません</value></data>
+  <data name="Snippet_NameExists" xml:space="preserve"><value>同じ名前のタブが既にあります。</value></data>
+  <data name="Snippet_DeleteConfirmFormat" xml:space="preserve"><value>タブ「{0}」を削除しますか？ファイル {1} はごみ箱に移動されます。</value></data>
+  <data name="Snippet_ErrorFormat" xml:space="preserve"><value>操作に失敗しました: {0}</value></data>
+  <data name="Snippet_FileHeader" xml:space="preserve"><value>1 行に 1 件。1 行目がスロット 0 です。項目内の改行は \n、文字どおりの \n は \\n と書きます。--//-- で始まる行はコメントで、表示されません。</value></data>
+  <data name="Snippet_EditHint" xml:space="preserve"><value>Ctrl+Enter で保存、Esc で変更を破棄</value></data>
 </root>

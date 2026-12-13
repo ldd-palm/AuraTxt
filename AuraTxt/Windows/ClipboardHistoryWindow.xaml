@@ -10,7 +10,62 @@
         ResizeMode="CanResize"
         PreviewKeyDown="Window_PreviewKeyDown">
   <!-- Ditto-style: no title bar (Esc / clicking away closes it), a small × in the corner,
-       row numbers as a faint gutter label, alternating rows, accent bar on the selection. -->
+       row numbers as a faint gutter label, alternating rows, accent bar on the selection.
+       The right-hand strip holds the vertical tabs: History + the snippet tabs (SPEC.md §5.12). -->
+  <Window.Resources>
+    <Style x:Key="RowContainerStyle" TargetType="ListBoxItem">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="Bd" Background="Transparent">
+              <DockPanel LastChildFill="True">
+                <Border x:Name="Bar" DockPanel.Dock="Left" Width="3" Background="Transparent"/>
+                <ContentPresenter VerticalAlignment="Stretch"/>
+              </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="ItemsControl.AlternationIndex" Value="1">
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TitleBarFill}"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BtnFillHover}"/>
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CmbHighlight}"/>
+                <Setter TargetName="Bar" Property="Background" Value="{DynamicResource Accent}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Small borderless glyph button (×, slot edit/delete, +). Own template: the default
+         Button chrome shows the system (blue) hover, not the theme. -->
+    <Style x:Key="GlyphButtonStyle" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource TextTertiary}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" Background="Transparent" CornerRadius="3">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BtnFillHover}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+  </Window.Resources>
+
   <Border Background="{DynamicResource SurfaceElevated}" BorderBrush="{DynamicResource Divider}"
           BorderThickness="1" CornerRadius="4" Margin="8">
     <Border.Effect>
@@ -25,7 +80,7 @@
       </Grid.RowDefinitions>
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*"/>
-        <ColumnDefinition Width="22"/>
+        <ColumnDefinition Width="26"/>
       </Grid.ColumnDefinitions>
 
       <Grid Grid.Row="0" Grid.Column="0">
@@ -37,32 +92,8 @@
                  KeyboardNavigation.TabNavigation="None"
                  MouseDoubleClick="HistoryList_MouseDoubleClick">
           <ListBox.ItemContainerStyle>
-            <Style TargetType="ListBoxItem">
+            <Style TargetType="ListBoxItem" BasedOn="{StaticResource RowContainerStyle}">
               <Setter Property="Height" Value="30"/>
-              <Setter Property="Template">
-                <Setter.Value>
-                  <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Bd" Background="Transparent">
-                      <DockPanel LastChildFill="True">
-                        <Border x:Name="Bar" DockPanel.Dock="Left" Width="3" Background="Transparent"/>
-                        <ContentPresenter VerticalAlignment="Stretch"/>
-                      </DockPanel>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                      <Trigger Property="ItemsControl.AlternationIndex" Value="1">
-                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource TitleBarFill}"/>
-                      </Trigger>
-                      <Trigger Property="IsMouseOver" Value="True">
-                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BtnFillHover}"/>
-                      </Trigger>
-                      <Trigger Property="IsSelected" Value="True">
-                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CmbHighlight}"/>
-                        <Setter TargetName="Bar" Property="Background" Value="{DynamicResource Accent}"/>
-                      </Trigger>
-                    </ControlTemplate.Triggers>
-                  </ControlTemplate>
-                </Setter.Value>
-              </Setter>
             </Style>
           </ListBox.ItemContainerStyle>
           <ListBox.ItemTemplate>
@@ -77,50 +108,88 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
+
+        <!-- Snippet-tab slots: number + preview (or the inline editor); right-click for
+             Move Up / Move Down / Edit / Delete. -->
+        <ListBox x:Name="SnippetList" AlternationCount="2" Visibility="Collapsed"
+                 ContextMenuOpening="SnippetList_ContextMenuOpening"
+                 Background="Transparent" BorderThickness="0" Padding="0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                 KeyboardNavigation.TabNavigation="None"
+                 MouseDoubleClick="SnippetList_MouseDoubleClick">
+          <ListBox.ItemContainerStyle>
+            <Style TargetType="ListBoxItem" BasedOn="{StaticResource RowContainerStyle}">
+              <Setter Property="MinHeight" Value="30"/>
+            </Style>
+          </ListBox.ItemContainerStyle>
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <DockPanel LastChildFill="True">
+                <TextBlock DockPanel.Dock="Left" Width="18" Margin="2,2,0,0" Text="{Binding Number}"
+                           FontSize="9" VerticalAlignment="Top"
+                           Foreground="{DynamicResource TextTertiary}"/>
+                <Grid>
+                  <TextBlock Text="{Binding Preview}" TextTrimming="CharacterEllipsis" Margin="0,0,6,0"
+                             VerticalAlignment="Center" Foreground="{DynamicResource TextPrimary}">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
+                  <!-- Editor: the slot as-is, multi-line, plus a hint line so the save /
+                       cancel keys are discoverable. -->
+                  <StackPanel Margin="0,3,6,3">
+                    <StackPanel.Style>
+                      <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </StackPanel.Style>
+                    <TextBox Text="{Binding EditText, UpdateSourceTrigger=PropertyChanged}"
+                             AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="140"
+                             VerticalScrollBarVisibility="Auto"
+                             Background="{DynamicResource InputFill}" Foreground="{DynamicResource TextPrimary}"
+                             BorderBrush="{DynamicResource Accent}" Padding="2"
+                             IsVisibleChanged="SlotEditor_IsVisibleChanged"
+                             LostKeyboardFocus="SlotEditor_LostKeyboardFocus"/>
+                    <TextBlock Text="{x:Static res:Strings.Snippet_EditHint}" FontSize="10" Margin="1,2,0,0"
+                               TextWrapping="Wrap" Foreground="{DynamicResource TextTertiary}"/>
+                  </StackPanel>
+                </Grid>
+              </DockPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
         <TextBlock x:Name="EmptyLabel" Text="{x:Static res:Strings.ClipHistory_Empty}"
                    Foreground="{DynamicResource TextTertiary}" Margin="14,12"
                    Visibility="Collapsed"/>
       </Grid>
 
-      <Button Grid.Row="0" Grid.Column="1" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,4,0,0"
-              Width="18" Height="18" Content="✕" FontSize="11"
-              Foreground="{DynamicResource TextTertiary}" Cursor="Hand" Click="CloseBtn_Click">
-        <!-- Own template: the default Button chrome shows the system (blue) hover, not the theme. -->
-        <Button.Template>
-          <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" Background="Transparent" CornerRadius="3">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BtnFillHover}"/>
-                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Button.Template>
-      </Button>
-
-      <!-- Decorative vertical label under the close button: "AuraTxt - Ver3.0", rotated 90°,
-           engraved (a 1px light highlight behind a dim front layer), version in italic.
-           Inlines (with the italic version) are filled in code-behind. -->
-      <Grid Grid.Row="0" Grid.Column="1" Margin="0,26,0,8"
-            HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
-        <!-- FontSize is larger than the 22px column; LineHeight + BlockLineHeight clamp the
-             rotated line box to 18px so the glyphs grow without the strip overflowing. -->
-        <TextBlock x:Name="VerLabelBack" FontFamily="Bahnschrift, Segoe UI" FontSize="16" FontWeight="SemiBold"
-                   LineHeight="18" LineStackingStrategy="BlockLineHeight"
-                   HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#73FFFFFF">
-          <TextBlock.LayoutTransform><RotateTransform Angle="90"/></TextBlock.LayoutTransform>
-          <TextBlock.RenderTransform><TranslateTransform X="1" Y="1"/></TextBlock.RenderTransform>
-        </TextBlock>
-        <TextBlock x:Name="VerLabelFront" FontFamily="Bahnschrift, Segoe UI" FontSize="16" FontWeight="SemiBold"
-                   LineHeight="18" LineStackingStrategy="BlockLineHeight"
-                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                   Foreground="{DynamicResource TextTertiary}">
-          <TextBlock.LayoutTransform><RotateTransform Angle="90"/></TextBlock.LayoutTransform>
-        </TextBlock>
-      </Grid>
+      <!-- Right strip (Chrome-style, on its own TitleBarFill band): × on top (never
+           scrolls), then the vertical tabs and "+". The selected tab takes the content's
+           SurfaceElevated colour so it reads as attached to the list on its left. -->
+      <Border Grid.Row="0" Grid.Column="1" Background="{DynamicResource TitleBarFill}" CornerRadius="0,3,0,0">
+        <DockPanel>
+          <Button DockPanel.Dock="Top" Style="{StaticResource GlyphButtonStyle}"
+                  HorizontalAlignment="Center" Margin="0,4,0,4"
+                  Width="18" Height="18" Content="✕" FontSize="11" Click="CloseBtn_Click"/>
+          <ScrollViewer x:Name="TabScroller" Focusable="False"
+                        VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="TabStrip"/>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
 
       <Border Grid.Row="1" Grid.ColumnSpan="2" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0"
               Background="{DynamicResource TitleBarFill}">

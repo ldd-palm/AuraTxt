@@ -41,4 +41,21 @@
   <data name="PromptEdit_SaveConfirmFormat" xml:space="preserve"><value>保存后会永久覆盖 {0}，确定吗？</value></data>
   <data name="PromptEdit_SaveFailedFormat" xml:space="preserve"><value>保存失败：{0}</value></data>
   <data name="PromptEdit_InlineNoFile" xml:space="preserve"><value>(内联 prompt，无文件)</value></data>
+  <data name="ClipHistory_HistoryTab" xml:space="preserve"><value>历史</value></data>
+  <data name="Common_OK" xml:space="preserve"><value>确定</value></data>
+  <data name="Snippet_AddTab" xml:space="preserve"><value>新建 Tab</value></data>
+  <data name="Snippet_AddAbove" xml:space="preserve"><value>从上面增加</value></data>
+  <data name="Snippet_AddBelow" xml:space="preserve"><value>从下面增加</value></data>
+  <data name="Snippet_MoveUp" xml:space="preserve"><value>上移</value></data>
+  <data name="Snippet_MoveDown" xml:space="preserve"><value>下移</value></data>
+  <data name="Snippet_Edit" xml:space="preserve"><value>编辑</value></data>
+  <data name="Snippet_Rename" xml:space="preserve"><value>重命名</value></data>
+  <data name="Snippet_Delete" xml:space="preserve"><value>删除</value></data>
+  <data name="Snippet_NameLabel" xml:space="preserve"><value>Tab 名称：</value></data>
+  <data name="Snippet_NameInvalid" xml:space="preserve"><value>名称不能为空，不能以 _ 或 . 开头、以 . 结尾，也不能包含 \ / : * ? &quot; &lt; &gt; |</value></data>
+  <data name="Snippet_NameExists" xml:space="preserve"><value>已有同名的 Tab。</value></data>
+  <data name="Snippet_DeleteConfirmFormat" xml:space="preserve"><value>删除 Tab「{0}」？对应的文件 {1} 将被移到回收站。</value></data>
+  <data name="Snippet_ErrorFormat" xml:space="preserve"><value>操作失败：{0}</value></data>
+  <data name="Snippet_FileHeader" xml:space="preserve"><value>每行一条常用文本，第 1 行对应槽位 0。同一条里要换行就写 \n，要输入字面的 \n 就写 \\n。以 --//-- 开头的行是注释，不显示。</value></data>
+  <data name="Snippet_EditHint" xml:space="preserve"><value>Ctrl+Enter 保存，Esc 放弃修改</value></data>
 </root>

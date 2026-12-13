@@ -41,4 +41,21 @@
   <data name="PromptEdit_SaveConfirmFormat" xml:space="preserve"><value>Das Speichern überschreibt {0} dauerhaft. Fortfahren?</value></data>
   <data name="PromptEdit_SaveFailedFormat" xml:space="preserve"><value>Speichern fehlgeschlagen: {0}</value></data>
   <data name="PromptEdit_InlineNoFile" xml:space="preserve"><value>(Inline-Prompt — keine Datei)</value></data>
+  <data name="ClipHistory_HistoryTab" xml:space="preserve"><value>Verlauf</value></data>
+  <data name="Common_OK" xml:space="preserve"><value>OK</value></data>
+  <data name="Snippet_AddTab" xml:space="preserve"><value>Neuer Tab</value></data>
+  <data name="Snippet_AddAbove" xml:space="preserve"><value>Oberhalb hinzufügen</value></data>
+  <data name="Snippet_AddBelow" xml:space="preserve"><value>Unterhalb hinzufügen</value></data>
+  <data name="Snippet_MoveUp" xml:space="preserve"><value>Nach oben</value></data>
+  <data name="Snippet_MoveDown" xml:space="preserve"><value>Nach unten</value></data>
+  <data name="Snippet_Edit" xml:space="preserve"><value>Bearbeiten</value></data>
+  <data name="Snippet_Rename" xml:space="preserve"><value>Umbenennen</value></data>
+  <data name="Snippet_Delete" xml:space="preserve"><value>Löschen</value></data>
+  <data name="Snippet_NameLabel" xml:space="preserve"><value>Tab-Name:</value></data>
+  <data name="Snippet_NameInvalid" xml:space="preserve"><value>Der Name darf nicht leer sein, nicht mit _ oder . beginnen, nicht mit . enden und keines von \ / : * ? &quot; &lt; &gt; | enthalten</value></data>
+  <data name="Snippet_NameExists" xml:space="preserve"><value>Ein Tab mit diesem Namen existiert bereits.</value></data>
+  <data name="Snippet_DeleteConfirmFormat" xml:space="preserve"><value>Tab „{0}“ löschen? Die Datei {1} wird in den Papierkorb verschoben.</value></data>
+  <data name="Snippet_ErrorFormat" xml:space="preserve"><value>Vorgang fehlgeschlagen: {0}</value></data>
+  <data name="Snippet_FileHeader" xml:space="preserve"><value>Ein Textbaustein pro Zeile; Zeile 1 ist Platz 0. \n steht für einen Zeilenumbruch, \\n für ein wörtliches \n. Zeilen, die mit --//-- beginnen, sind Kommentare und werden nicht angezeigt.</value></data>
+  <data name="Snippet_EditHint" xml:space="preserve"><value>Strg+Eingabe speichert, Esc verwirft die Änderungen</value></data>
 </root>

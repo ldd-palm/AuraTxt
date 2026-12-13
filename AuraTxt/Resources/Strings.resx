@@ -52,4 +52,21 @@
   <data name="PromptEdit_SaveConfirmFormat" xml:space="preserve"><value>Saving will permanently overwrite {0}. Continue?</value></data>
   <data name="PromptEdit_SaveFailedFormat" xml:space="preserve"><value>Failed to save: {0}</value></data>
   <data name="PromptEdit_InlineNoFile" xml:space="preserve"><value>(inline prompt — no file)</value></data>
+  <data name="ClipHistory_HistoryTab" xml:space="preserve"><value>History</value></data>
+  <data name="Common_OK" xml:space="preserve"><value>OK</value></data>
+  <data name="Snippet_AddTab" xml:space="preserve"><value>New Tab</value></data>
+  <data name="Snippet_AddAbove" xml:space="preserve"><value>Add Above</value></data>
+  <data name="Snippet_AddBelow" xml:space="preserve"><value>Add Below</value></data>
+  <data name="Snippet_MoveUp" xml:space="preserve"><value>Move Up</value></data>
+  <data name="Snippet_MoveDown" xml:space="preserve"><value>Move Down</value></data>
+  <data name="Snippet_Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Snippet_Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="Snippet_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Snippet_NameLabel" xml:space="preserve"><value>Tab name:</value></data>
+  <data name="Snippet_NameInvalid" xml:space="preserve"><value>The name can't be empty, start with _ or ., end with ., or contain \ / : * ? &quot; &lt; &gt; |</value></data>
+  <data name="Snippet_NameExists" xml:space="preserve"><value>A tab with this name already exists.</value></data>
+  <data name="Snippet_DeleteConfirmFormat" xml:space="preserve"><value>Delete tab &quot;{0}&quot;? Its file {1} will be moved to the Recycle Bin.</value></data>
+  <data name="Snippet_ErrorFormat" xml:space="preserve"><value>Operation failed: {0}</value></data>
+  <data name="Snippet_FileHeader" xml:space="preserve"><value>One snippet per line; line 1 is slot 0. Write \n for a line break inside a snippet, \\n for a literal \n. Lines starting with --//-- are comments and are not shown.</value></data>
+  <data name="Snippet_EditHint" xml:space="preserve"><value>Ctrl+Enter to save, Esc to discard changes</value></data>
 </root>
