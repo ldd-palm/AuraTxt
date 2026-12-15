@@ -325,7 +325,9 @@ public partial class ClipboardHistoryWindow : Window
     {
         var newName = AskTabName(Strings.Snippet_Rename, name, name);
         if (newName is null || newName == name) return;
-        if (RunTabOp(() => _snippets.RenameTab(name, newName)) && _currentTab == name)
+        // Read before RunTabOp: its rebuild clears _currentTab once the old file is gone.
+        var wasCurrent = string.Equals(_currentTab, name, StringComparison.OrdinalIgnoreCase);
+        if (RunTabOp(() => _snippets.RenameTab(name, newName)) && wasCurrent)
             SelectTab(newName);
     }
 
