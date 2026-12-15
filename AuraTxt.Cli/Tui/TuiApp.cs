@@ -65,13 +65,7 @@ public class TuiApp(ConfigService configService)
         AnsiConsole.Clear();
         AnsiConsole.MarkupLine("[bold]Doctor — Config Validation[/]");
         Console.WriteLine();
-        var tmp = Path.GetTempFileName();
-        try
-        {
-            new ConfigService(tmp).Save(Cfg);
-            new DoctorCommand(new ConfigService(tmp)).Execute();
-        }
-        finally { File.Delete(tmp); }
+        new DoctorCommand(configService).Check(Cfg, configService.LoadFixes);
         Renderer.PauseForKey();
     }
 
