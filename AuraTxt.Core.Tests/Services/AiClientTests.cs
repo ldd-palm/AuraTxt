@@ -154,7 +154,7 @@ public class AiClientTests
             var client = MakeClient(out _, out _);
             var model  = new ModelEntry { TargetModel = "gpt-4o" };
             var action = new ActionItem { ThinkingMode = "disable", Prompt = "{TargetLanguage}" };
-            var (req, _) = client.BuildRequest(OaiProvider(), model, action, "hi", "");
+            var (req, _) = client.BuildRequest(OaiProvider(), model, action, "", ""); // no selection: nothing auto-attached
 
             Assert.Equal("de", req.UserPrompt);
         }
@@ -183,6 +183,34 @@ public class AiClientTests
         var (req, _) = client.BuildRequest(OaiProvider(), model, action, "world", "", promptOverride: null);
 
         Assert.Equal("ORIGINAL world", req.UserPrompt);
+    }
+
+    [Fact]
+    public void BuildRequest_PromptWithoutSelectedTextPlaceholder_GetsTheSelectionAttached()
+    {
+        var client = MakeClient(out _, out _);
+        var model  = new ModelEntry { TargetModel = "gpt-4o" };
+        var action = new ActionItem { ThinkingMode = "disable", Prompt = "ORIGINAL {SelectedText}" };
+
+        var (req, _) = client.BuildRequest(OaiProvider(), model, action, "a</source_text>b", "",
+            promptOverride: "解释选择的文本");
+
+        Assert.StartsWith("解释选择的文本\n\n<source_text>a＜/source_text>b</source_text>\n\n", req.UserPrompt);
+        Assert.EndsWith(PromptService.GenericReminder, req.UserPrompt);
+    }
+
+    [Fact]
+    public void BuildRequest_NothingAttached_WhenPlaceholderPresentOrNoSelection()
+    {
+        var client = MakeClient(out _, out _);
+        var model  = new ModelEntry { TargetModel = "gpt-4o" };
+        var action = new ActionItem { ThinkingMode = "disable", Prompt = "ORIGINAL {SelectedText}" };
+
+        var (withPlaceholder, _) = client.BuildRequest(OaiProvider(), model, action, "hi", "");
+        Assert.Equal("ORIGINAL hi", withPlaceholder.UserPrompt);
+
+        var (noSelection, _) = client.BuildRequest(OaiProvider(), model, action, "  ", "", promptOverride: "Say hello");
+        Assert.Equal("Say hello", noSelection.UserPrompt);
     }
 
     [Fact]

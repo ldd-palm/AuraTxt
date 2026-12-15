@@ -22,13 +22,13 @@ public class ActionCommand(ConfigService config)
     private int List()
     {
         var cfg = config.Load();
-        if (!cfg.Actions.Any()) { Console.WriteLine("（无配置动作）"); return 0; }
+        if (!cfg.Actions.Any()) { Console.WriteLine("(no actions configured)"); return 0; }
         var sorted = cfg.Actions
             .OrderBy(a => a.Enabled ? 0 : 1)
             .ThenBy(a => a.Order)
             .ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        Console.WriteLine($"{"ID",-15} {"名称",-15} {"模型",-20} {"交互",-6} {"快捷键",-12} {"Order"}");
+        Console.WriteLine($"{"ID",-15} {"Name",-15} {"Model",-20} {"Inter.",-6} {"Hotkey",-12} {"Order"}");
         Console.WriteLine(new string('-', 80));
         foreach (var a in sorted)
             Console.WriteLine($"{a.Id,-15} {a.Name,-15} {a.ModelId,-20} {a.IsInteractive,-6} {a.Hotkey,-12} {a.Order}");
@@ -90,10 +90,10 @@ public class ActionCommand(ConfigService config)
 
     private int Update(Dictionary<string, string> opts)
     {
-        if (!opts.TryGetValue("id", out var id)) return Err("缺少 --id");
+        if (!opts.TryGetValue("id", out var id)) return Err("Missing --id");
         var cfg  = config.Load();
         var item = cfg.Actions.FirstOrDefault(a => a.Id == id);
-        if (item is null) return Err($"未找到动作 '{id}'", 2);
+        if (item is null) return Err($"Action '{id}' not found", 2);
 
         if (opts.TryGetValue("hotkey", out var hk) && !string.IsNullOrEmpty(hk))
         {
@@ -101,11 +101,11 @@ public class ActionCommand(ConfigService config)
             var (res, conflict) = _hv.Validate(hk, cfg.Actions, excludeId: id,
                 others: HotkeyValidator.SettingsHotkeys(cfg.Settings));
             if (res == HotkeyValidationResult.InvalidFormat)
-                return Err($"快捷键格式无效：{hk}");
+                return Err($"Invalid hotkey format: {hk} (example: Alt+T)");
             if (res == HotkeyValidationResult.SystemReserved)
-                return Err($"系统保留热键：{hk}", 2);
+                return Err($"System reserved key: {hk}", 2);
             if (res == HotkeyValidationResult.Conflict)
-                return Err($"快捷键 {hk} 已被「{conflict}」使用", 2);
+                return Err($"Hotkey {hk} already used by \"{conflict}\"", 2);
             item.Hotkey = HotkeyValidator.Canonical(hk);
         }
 
@@ -118,7 +118,7 @@ public class ActionCommand(ConfigService config)
         if (opts.TryGetValue("order",       out var or) && int.TryParse(or, out var ov)) item.Order = ov;
 
         config.Save(cfg);
-        Console.WriteLine($"✓ 动作 '{id}' 已更新");
+        Console.WriteLine($"✓ Action '{id}' updated");
         if (opts.ContainsKey("icon")) DownloadIconIfNeeded(item.Icon);
         return 0;
     }

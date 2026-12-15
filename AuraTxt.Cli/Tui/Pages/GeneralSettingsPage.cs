@@ -59,7 +59,7 @@ public class GeneralSettingsPage : PageBase
         new MenuItem("8", "Prompt Editor",   string.IsNullOrEmpty(s.PromptEditor) ? "notepad.exe (default)" : s.PromptEditor),
         new MenuItem("9", "Config Editor",   string.IsNullOrEmpty(s.ConfigEditor) ? "auracfg (default)"    : s.ConfigEditor),
         new MenuItem("T", "Terminal Output", s.TerminalUseConsoleWindow ? "Console window" : "Result window (default)"),
-        new MenuItem("U", "UI Language",     UiLanguageLabel(s.UiLanguage)),
+        new MenuItem("U", "UI Language (AuraTxt)", UiLanguageLabel(s.UiLanguage)),
         new MenuItem("B", "Start on Boot",   s.StartOnBoot ? "Enabled" : "Disabled"),
         new MenuItem("I", "Ignored Processes", string.IsNullOrEmpty(s.IgnoredProcesses) ? "(none)" : s.IgnoredProcesses),
         new MenuItem("F", "Pause on Fullscreen App", s.PauseOnFullscreenApp ? "Enabled" : "Disabled"),
@@ -205,7 +205,7 @@ public class GeneralSettingsPage : PageBase
     private static void SelectUiLanguage(AppSettings s, TuiApp app)
     {
         var labels = LocalizationService.SupportedLanguages.Select(l => l.Name).ToList();
-        var choice = app.Renderer.SelectFromList("UI Language", labels, UiLanguageLabel(s.UiLanguage));
+        var choice = app.Renderer.SelectFromList("UI Language (AuraTxt windows and tray; auracfg stays in English)", labels, UiLanguageLabel(s.UiLanguage));
         var code   = LocalizationService.SupportedLanguages.First(l => l.Name == choice).Code;
         s.UiLanguage = code; app.MarkDirty();
         app.Renderer.SetNotice($"UI Language → {choice} (use Reload Settings in AuraTxt's tray menu to apply)");
