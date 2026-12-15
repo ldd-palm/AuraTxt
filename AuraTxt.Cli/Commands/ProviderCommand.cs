@@ -10,12 +10,12 @@ public class ProviderCommand(ConfigService config)
         : args[0] switch
         {
             "--list"         => List(),
-            "--set"          => Set(ArgParser.Parse(args[1..])),
-            "--add-model"    => AddModel(ArgParser.Parse(args[1..])),
-            "--update"       => Update(ArgParser.Parse(args[1..])),
-            "--delete"       => Delete(ArgParser.Parse(args[1..])),
-            "--delete-model" => DeleteModel(ArgParser.Parse(args[1..])),
-            "--update-model" => UpdateModel(ArgParser.Parse(args[1..])),
+            "--set"          => Set(ArgParser.Parse(args[1..], "id", "display", "url", "key", "model", "alias", "profile")),
+            "--add-model"    => AddModel(ArgParser.Parse(args[1..], "id", "model", "alias", "profile")),
+            "--update"       => Update(ArgParser.Parse(args[1..], "id", "display", "url", "key")),
+            "--delete"       => Delete(ArgParser.Parse(args[1..], "id", "force")),
+            "--delete-model" => DeleteModel(ArgParser.Parse(args[1..], "id", "model")),
+            "--update-model" => UpdateModel(ArgParser.Parse(args[1..], "id", "model", "alias", "profile", "enabled")),
             _                => PrintHelp()
         });
 
@@ -161,13 +161,13 @@ public class ProviderCommand(ConfigService config)
     private static int PrintHelp()
     {
         Console.WriteLine("auracfg provider --list");
-        Console.WriteLine("auracfg provider --set    --id <id> --display <name> --url <url> --key <key> [--model <name>] [--alias <alias>] [--thinking]");
-        Console.WriteLine("auracfg provider --add-model --id <id> --model <name> [--alias <alias>] [--thinking]");
+        Console.WriteLine("auracfg provider --set    --id <id> --display <name> --url <url> --key <key> [--model <name>] [--alias <alias>] [--profile <id>]");
+        Console.WriteLine("auracfg provider --add-model --id <id> --model <name> [--alias <alias>] [--profile <id>]");
         Console.WriteLine("auracfg provider --update --id <id> [--display|--url|--key]");
         Console.WriteLine("auracfg provider --delete       --id <id> [--force]");
         Console.WriteLine("auracfg provider --delete-model --id <id> --model <name>");
-        Console.WriteLine("auracfg provider --update-model --id <id> --model <name> [--alias <alias>] [--thinking|--no-thinking] [--enabled <true|false>]");
-        Console.WriteLine("Note: --thinking enables thinking; --no-thinking disables it (default)");
+        Console.WriteLine("auracfg provider --update-model --id <id> --model <name> [--alias <alias>] [--profile <id>] [--enabled <true|false>]");
+        Console.WriteLine("Note: thinking is set per action (Thinking On/Off in the auracfg menu), not per model.");
         return 1;
     }
 }

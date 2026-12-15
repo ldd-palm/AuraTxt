@@ -15,6 +15,9 @@ public partial class InteractiveWindow : Window
     private string              _currentPrompt;
     private (ProviderConfig provider, ModelEntry model)? _activeModel;
     private bool _closing;
+    // The window the user was in when this action fired — captured now, because the shared
+    // AppState.SourceWindowHandle is overwritten by the next action while this one is still open.
+    private readonly IntPtr _sourceHwnd = AppState.SourceWindowHandle;
     private bool _editing;
     private bool _pinned;
     private CancellationTokenSource? _streamCts;
@@ -51,7 +54,7 @@ public partial class InteractiveWindow : Window
 
         var items = cfg.AllEnabledModelRefs()
             .Where(r => !r.Ref.StartsWith("default/"))
-            .Select(r => new ModelPickerItem(r.Ref, r.Label, false))
+            .Select(r => new ModelPickerItem(r.Ref, r.Label))
             .ToList();
         ModelPicker.ItemsSource       = items;
         ModelPicker.SelectedValuePath = "Id";
@@ -63,11 +66,11 @@ public partial class InteractiveWindow : Window
             _activeModel = initial;
         }
 
-        AppState.IsResultWindowOpen = true;
+        AppState.ResultWindowOpened();
         // Keep LastProcessedText on close (re-armed only on deselect — see GlobalHookService).
         Closed += (_, _) =>
         {
-            AppState.IsResultWindowOpen = false;
+            if (!_pinned) AppState.ResultWindowClosed(); // a pinned window already left the count
             AppState.MenuSuppressUntil  = DateTime.UtcNow.AddMilliseconds(AppState.ResultWindowClosedCooldownMs);
             _streamCts?.Cancel();
         };
@@ -159,7 +162,7 @@ public partial class InteractiveWindow : Window
     private async void ReplaceBtn_Click(object sender, RoutedEventArgs e)
     {
         var text = ResultText.Text;
-        var hwnd = AppState.SourceWindowHandle;
+        var hwnd = _sourceHwnd;
         _closing = true;
         Close();
         await ClipboardService.ReplaceInSourceWindowAsync(hwnd, text);
@@ -182,6 +185,7 @@ public partial class InteractiveWindow : Window
     {
         _pinned        = !_pinned;
         PinBtn.Opacity = _pinned ? 1.0 : 0.45;
+        if (_pinned) AppState.ResultWindowClosed(); else AppState.ResultWindowOpened();
     }
 
     private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
@@ -221,5 +225,5 @@ public partial class InteractiveWindow : Window
         }
     }
 
-    private record ModelPickerItem(string Id, string Label, bool IsBuiltIn);
+    private record ModelPickerItem(string Id, string Label);
 }

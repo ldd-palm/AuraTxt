@@ -14,6 +14,8 @@ if (args.Length == 0)
     return 0;
 }
 
+try
+{
 return args[0] switch
 {
     "provider"         => await new ProviderCommand(configService).ExecuteAsync(args[1..]),
@@ -28,6 +30,12 @@ return args[0] switch
     "--help" or "-h"   => Help(),
     _                  => Help()
 };
+}
+catch (UnknownOptionException ex)
+{
+    Console.Error.WriteLine(ex.Message);
+    return 1;
+}
 
 static int Restore(ConfigService svc)
 {
@@ -64,11 +72,11 @@ static int Help()
     Console.WriteLine();
     Console.WriteLine("  provider  (alias: model)");
     Console.WriteLine("    auracfg provider --list");
-    Console.WriteLine("    auracfg provider --set          --id <id> --display <name> --url <url> --key <key> [--model <name>] [--alias <alias>] [--thinking]");
+    Console.WriteLine("    auracfg provider --set          --id <id> --display <name> --url <url> --key <key> [--model <name>] [--alias <alias>] [--profile <id>]");
     Console.WriteLine("    auracfg provider --update       --id <id> [--display <name>] [--url <url>] [--key <key>]");
     Console.WriteLine("    auracfg provider --delete       --id <id> [--force]");
-    Console.WriteLine("    auracfg provider --add-model    --id <id> --model <name> [--alias <alias>] [--thinking]");
-    Console.WriteLine("    auracfg provider --update-model --id <id> --model <name> [--alias <alias>] [--thinking|--no-thinking] [--enabled <true|false>]");
+    Console.WriteLine("    auracfg provider --add-model    --id <id> --model <name> [--alias <alias>] [--profile <id>]");
+    Console.WriteLine("    auracfg provider --update-model --id <id> --model <name> [--alias <alias>] [--profile <id>] [--enabled <true|false>]");
     Console.WriteLine("    auracfg provider --delete-model --id <id> --model <name>");
     Console.WriteLine();
     Console.WriteLine("  action");

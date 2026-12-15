@@ -12,7 +12,6 @@ namespace AuraTxt.Services;
 public class GlobalHookService
 {
     private readonly ConfigService _config;
-    private readonly HotkeyService _hotkeys;
     private IKeyboardMouseEvents? _hook;
 
     /// Physical pixel position where the left button was pressed. Used to tell a
@@ -125,10 +124,9 @@ public class GlobalHookService
         (combo.Alt   && code is Keys.Menu       or Keys.LMenu       or Keys.RMenu)       ||
         (combo.Shift && code is Keys.ShiftKey   or Keys.LShiftKey   or Keys.RShiftKey);
 
-    public GlobalHookService(ConfigService config, HotkeyService hotkeys)
+    public GlobalHookService(ConfigService config)
     {
-        _config  = config;
-        _hotkeys = hotkeys;
+        _config = config;
     }
 
     public void Start()
@@ -139,9 +137,9 @@ public class GlobalHookService
         _hook.KeyPress         += OnKeyPress;
         _hook.KeyDown          += OnKeyDown;
         _hook.KeyUp            += OnKeyUp;
-        var cfg = _config.Load();
-        _hotkeys.RegisterAll(cfg);
-        LoadForcePopupCombo(cfg);
+        // Hotkeys are App's job (App.ApplyHotkeys), not the hook's: re-installing the hook
+        // after sleep/resume must not re-register hotkeys the user paused.
+        LoadForcePopupCombo(_config.Load());
     }
 
     public void Stop()
@@ -238,6 +236,13 @@ public class GlobalHookService
 
     private const uint GA_ROOT = 2;
 
+    private static bool IsOwnWindow(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero) return false;
+        GetWindowThreadProcessId(hwnd, out var pid);
+        return pid == (uint)Environment.ProcessId;
+    }
+
     /// Settings.AutoCloseOnUnfocus (checked by each window's CloseOnUnfocus). A click that
     /// lands on any of AuraTxt's own top-level windows — the result window itself, its
     /// model-picker dropdown popup, the prompt editor dialog, a TextBox context menu,
@@ -286,6 +291,9 @@ public class GlobalHookService
     private async Task CaptureAndShowMenuAsync(System.Drawing.Point pos, bool allowInPlaceUpdate, CancellationToken token)
     {
         if (AppState.IsResultWindowOpen) return;
+        // Selecting text inside one of AuraTxt's own windows (e.g. a pinned result window,
+        // which doesn't count as "open" above) must not pop the menu over it.
+        if (IsOwnWindow(ClipboardService.CaptureSourceWindow())) return;
 
         var cfg = _config.Load();
         // A game may be in the foreground — don't inject a synthetic Ctrl+C into it

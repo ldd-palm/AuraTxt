@@ -15,7 +15,7 @@ public sealed class GeminiNativeAdapter : IAdapter
     public async Task<string> CompleteAsync(AdapterRequest req, CancellationToken ct)
     {
         var url = GeminiUrl(req, stream: false);
-        using var msg = BuildMessage(req, url, stream: false);
+        using var msg = BuildMessage(req, url);
         LogService.Raw($"──── GEMINI REQUEST {url}\n{await msg.Content!.ReadAsStringAsync(ct)}");
         var resp = await _http.SendAsync(msg, ct);
         var raw  = await resp.Content.ReadAsStringAsync(ct);
@@ -36,7 +36,7 @@ public sealed class GeminiNativeAdapter : IAdapter
         [EnumeratorCancellation] CancellationToken ct)
     {
         var url = GeminiUrl(req, stream: true);
-        using var msg = BuildMessage(req, url, stream: true);
+        using var msg = BuildMessage(req, url);
         LogService.Raw($"──── GEMINI STREAM REQUEST {url}\n{await msg.Content!.ReadAsStringAsync(ct)}");
         using var resp = await _stream.SendAsync(msg, HttpCompletionOption.ResponseHeadersRead, ct);
         if (!resp.IsSuccessStatusCode)
@@ -88,7 +88,7 @@ public sealed class GeminiNativeAdapter : IAdapter
         return stream ? url + "?alt=sse" : url;
     }
 
-    private static HttpRequestMessage BuildMessage(AdapterRequest req, string url, bool stream)
+    private static HttpRequestMessage BuildMessage(AdapterRequest req, string url)
     {
         var msg = new HttpRequestMessage(HttpMethod.Post, url);
         msg.Headers.Add("x-goog-api-key", req.ApiKey);

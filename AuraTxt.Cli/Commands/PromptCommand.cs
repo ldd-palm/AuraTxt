@@ -11,10 +11,10 @@ public class PromptCommand(ConfigService config)
         : args[0] switch
         {
             "--list"   => List(),
-            "--show"   => Show(ArgParser.Parse(args[1..])),
-            "--add"    => Add(ArgParser.Parse(args[1..])),
-            "--update" => Update(ArgParser.Parse(args[1..])),
-            "--delete" => Delete(ArgParser.Parse(args[1..])),
+            "--show"   => Show(ArgParser.Parse(args[1..], "name")),
+            "--add"    => Add(ArgParser.Parse(args[1..], "name", "content", "file")),
+            "--update" => Update(ArgParser.Parse(args[1..], "name", "content", "file")),
+            "--delete" => Delete(ArgParser.Parse(args[1..], "name")),
             _          => PrintHelp()
         });
 
@@ -101,16 +101,9 @@ public class PromptCommand(ConfigService config)
 
     private static List<string> Users(ConfigRoot cfg, string path)
     {
-        var u = cfg.Actions.Where(a => SamePath(a.Prompt, path)).Select(a => a.Id).ToList();
-        if (SamePath(cfg.Settings.SystemPrompt, path)) u.Add("(system prompt)");
+        var u = cfg.Actions.Where(a => PromptService.RefersTo(a.Prompt, path)).Select(a => a.Id).ToList();
+        if (PromptService.RefersTo(cfg.Settings.SystemPrompt, path)) u.Add("(system prompt)");
         return u;
-    }
-
-    private static bool SamePath(string? a, string b)
-    {
-        if (string.IsNullOrEmpty(a)) return false;
-        try { return string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase); }
-        catch { return false; }
     }
 
     private static int Err(string msg, int code = 1)

@@ -68,16 +68,17 @@ public static class ProfileNewFlow
         };
 
         AnsiConsole.MarkupLine("\n[bold]Step 6/6  Review[/]");
-        AnsiConsole.MarkupLine($"  id:                    {newProfile.Id}");
-        AnsiConsole.MarkupLine($"  adapter_compatibility: [{string.Join(", ", newProfile.AdapterCompatibility)}]");
-        AnsiConsole.MarkupLine($"  match.name_patterns:   [{string.Join(", ", newProfile.Match.NamePatterns)}]");
+        AnsiConsole.MarkupLine($"  id:                    {Markup.Escape(newProfile.Id)}");
+        AnsiConsole.MarkupLine($"  adapter_compatibility: {List(newProfile.AdapterCompatibility)}");
+        AnsiConsole.MarkupLine($"  match.name_patterns:   {List(newProfile.Match.NamePatterns)}");
         AnsiConsole.MarkupLine($"  priority:              {newProfile.Priority}");
-        AnsiConsole.MarkupLine($"  thinking:              {(newProfile.Thinking is null ? "null" : newProfile.Thinking.Location)}");
-        AnsiConsole.MarkupLine($"  strip_patterns:        [{string.Join(", ", newProfile.StripPatterns)}]");
+        AnsiConsole.MarkupLine($"  thinking:              {Markup.Escape(newProfile.Thinking is null ? "null" : newProfile.Thinking.Location)}");
+        AnsiConsole.MarkupLine($"  strip_patterns:        {List(newProfile.StripPatterns)}");
 
         var action = AnsiConsole.Prompt(
             new SelectionPrompt<string>()
                 .Title("Save?")
+                .UseConverter(Markup.Escape) // choices contain literal [Enter]/[S]/[Esc]
                 .AddChoices("[Enter] Save and open in editor", "[S] Save without opening", "[Esc] Cancel"));
 
         if (action.StartsWith("[Esc]")) return;
@@ -100,6 +101,10 @@ public static class ProfileNewFlow
 
         await Task.CompletedTask;
     }
+
+    /// "[a, b]" as literal text — a bare "[a]" would be parsed by Spectre as a style tag.
+    private static string List(IEnumerable<string> items) =>
+        Markup.Escape($"[{string.Join(", ", items)}]");
 
     private static ThinkingControl CloneThinking(ThinkingControl src) =>
         new() { Location = src.Location, Modes = new ThinkingModes

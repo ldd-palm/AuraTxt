@@ -12,9 +12,6 @@ public static class ClipboardPasteService
     [DllImport("user32.dll")]
     private static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr extra);
 
-    [DllImport("user32.dll")]
-    private static extern bool SetForegroundWindow(IntPtr hWnd);
-
     private const byte VK_CONTROL      = 0x11;
     private const byte VK_LWIN         = 0x5B;
     private const byte VK_V            = 0x56;
@@ -32,8 +29,7 @@ public static class ClipboardPasteService
         if (sourceHwnd == IntPtr.Zero) return;
         try
         {
-            SetForegroundWindow(sourceHwnd);
-            await Task.Delay(150); // same figure ClipboardService.ReplaceInSourceWindowAsync uses
+            if (!await ClipboardService.TryFocusWindowAsync(sourceHwnd, "Paste")) return;
 
             if (useHistory)
             {

@@ -30,6 +30,30 @@ public class PromptServiceTests
     }
 
     [Fact]
+    public void RefersTo_RelativeRef_ResolvesAgainstBaseDirectory_NotCurrentDirectory()
+    {
+        var target = Path.Combine(AppContext.BaseDirectory, "prompts", "example.md");
+        var oldCwd = Environment.CurrentDirectory;
+        Environment.CurrentDirectory = Path.GetTempPath(); // a different working directory
+        try
+        {
+            Assert.True(PromptService.RefersTo("prompts/example.md", target));
+            Assert.True(PromptService.RefersTo(@"PROMPTS\Example.MD", target)); // case-insensitive
+            Assert.True(PromptService.RefersTo(target, target));                 // absolute
+        }
+        finally { Environment.CurrentDirectory = oldCwd; }
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("Translate this: {SelectedText}")] // inline prompt, not a file
+    [InlineData("prompts/other.md")]
+    public void RefersTo_FalseForOtherFilesAndInlineText(string? promptRef)
+        => Assert.False(PromptService.RefersTo(promptRef,
+            Path.Combine(AppContext.BaseDirectory, "prompts", "example.md")));
+
+    [Fact]
     public void Save_InlinePrompt_Throws()
         => Assert.Throws<InvalidOperationException>(() => PromptService.Save("inline multi\nline text", "x"));
 

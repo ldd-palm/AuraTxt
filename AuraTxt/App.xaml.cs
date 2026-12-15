@@ -68,16 +68,14 @@ public partial class App : Application
             _hotkeys = new HotkeyService(_config, _clipHistory);
             _tray    = new TrayIconManager(_config, ReloadConfig, () => Shutdown(), () =>
             {
-                if (AppState.IsMonitoringPaused)
-                    _hotkeys!.UnregisterAll();
-                else
-                    _hotkeys!.RegisterAll(_config!.Load());
+                ApplyHotkeys(_config!.Load());
                 // Pause only unregisters hotkeys (incl. the history one) — the clipboard
                 // keeps being recorded. Pause/resume is also a save point.
                 _clipHistory!.Save();
             }, _clipHistory);
-            _hook    = new GlobalHookService(_config, _hotkeys);
+            _hook    = new GlobalHookService(_config);
             _hook.Start();
+            ApplyHotkeys(_config.Load());
             Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
 
             _ = _tray.CheckForUpdatesAsync();
@@ -121,6 +119,14 @@ public partial class App : Application
         merged.Insert(0, dict);
     }
 
+    /// The single place hotkeys are (un)registered — startup, pause toggle, Reload and
+    /// sleep/resume all go through it, so a paused app never gets its hotkeys back.
+    private void ApplyHotkeys(ConfigRoot cfg)
+    {
+        if (AppState.IsMonitoringPaused) _hotkeys!.UnregisterAll();
+        else                             _hotkeys!.RegisterAll(cfg);
+    }
+
     private void OnPowerModeChanged(object sender, Microsoft.Win32.PowerModeChangedEventArgs e)
     {
         if (e.Mode != Microsoft.Win32.PowerModes.Resume) return;
@@ -130,6 +136,8 @@ public partial class App : Application
             {
                 _hook?.Stop();
                 _hook?.Start();
+                // Re-assert hotkeys per the pause state; never turn paused hotkeys back on.
+                if (_hotkeys is not null && _config is not null) ApplyHotkeys(_config.Load());
             }
             catch (Exception ex) { LogService.Error("Hook reinit after resume failed", ex); }
         });
@@ -153,14 +161,7 @@ public partial class App : Application
             // fix than quitting and relaunching the whole app when that happens.
             _hook!.Stop();
             _hook!.Start();
-
-            // Start() above unconditionally re-registers hotkeys — undo that if monitoring is
-            // paused, so "Reload Settings" can't silently re-enable hotkeys the user paused.
-            // Mirrors TrayIconManager's onToggleMonitor callback.
-            if (AppState.IsMonitoringPaused)
-                _hotkeys!.UnregisterAll();
-            else
-                _hotkeys!.RegisterAll(cfg);
+            ApplyHotkeys(cfg);
 
             _tray!.RefreshIcon();
             _tray!.RefreshMenuText();

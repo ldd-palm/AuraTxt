@@ -13,9 +13,9 @@ public class ActionCommand(ConfigService config)
         : args[0] switch
         {
             "--list"   => List(),
-            "--set"    => Set(ArgParser.Parse(args[1..])),
-            "--update" => Update(ArgParser.Parse(args[1..])),
-            "--delete" => Delete(ArgParser.Parse(args[1..])),
+            "--set"    => Set(ArgParser.Parse(args[1..], "id", "name", "icon", "model-id", "interactive", "hotkey", "prompt", "enabled", "order")),
+            "--update" => Update(ArgParser.Parse(args[1..], "id", "name", "icon", "model-id", "interactive", "hotkey", "prompt", "enabled", "order")),
+            "--delete" => Delete(ArgParser.Parse(args[1..], "id")),
             _          => PrintHelp()
         });
 
@@ -71,8 +71,16 @@ public class ActionCommand(ConfigService config)
             Order         = order
         };
 
-        if (idx >= 0) cfg.Actions[idx] = item;
-        else          cfg.Actions.Add(item);
+        if (idx >= 0)
+        {
+            // --set replaces the action, but must not reset what no CLI flag can set:
+            // a system action would otherwise lose IsSystem (becoming deletable) and any
+            // action its ThinkingMode.
+            item.IsSystem     = cfg.Actions[idx].IsSystem;
+            item.ThinkingMode = cfg.Actions[idx].ThinkingMode;
+            cfg.Actions[idx]  = item;
+        }
+        else cfg.Actions.Add(item);
         config.Save(cfg);
         Console.WriteLine($"✓ Action '{id}' saved");
         DownloadIconIfNeeded(item.Icon);

@@ -13,8 +13,6 @@ public class TuiRenderer
     private static bool HasColor => AnsiConsole.Profile.Capabilities.ColorSystem != ColorSystem.NoColors;
     public static string SymActive    => HasColor ? "(●)" : "(*)";
     public static string SymInactive  => "( )";
-    public static string SymChecked   => HasColor ? "[■]" : "[X]";
-    public static string SymUnchecked => "[ ]";
     public static string SymSep       => HasColor ? "─────────────────────" : "---------------------";
 
     // ── Notice (shown once on next DrawFrame, then cleared) ────────────────

@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using AuraTxt.Core.Adapters;
 using AuraTxt.Core.Models;
 using AuraTxt.Core.Util;
@@ -70,10 +71,16 @@ public class AiClient
         // InteractiveWindow Edit Prompt) without touching the stored file; null = use the
         // action's own prompt (resolving a file ref to its content).
         var systemPrompt = PromptService.Resolve(ConfigService.DefaultSettings?.SystemPrompt ?? "");
-        var userPrompt   = (promptOverride ?? PromptService.Resolve(action.Prompt))
-            .Replace("{SelectedText}",   selectedText)
-            .Replace("{UserInput}",      userInput)
-            .Replace("{TargetLanguage}", ConfigService.DefaultSettings?.TargetLanguage ?? "zh-CN");
+        var values = new Dictionary<string, string>
+        {
+            ["SelectedText"]   = EscapeDataTags(selectedText),
+            ["UserInput"]      = EscapeDataTags(userInput),
+            ["TargetLanguage"] = ConfigService.DefaultSettings?.TargetLanguage ?? "zh-CN",
+        };
+        // One pass over the template: inserted text is never scanned again, so a selection
+        // that literally contains "{UserInput}" stays as written instead of being replaced.
+        var userPrompt = Placeholder.Replace(
+            promptOverride ?? PromptService.Resolve(action.Prompt), m => values[m.Groups[1].Value]);
 
         var @params = new Dictionary<string, JsonNode?>();
         foreach (var (k, v) in profile.RecommendedParams)
@@ -102,6 +109,18 @@ public class AiClient
         };
         return (req, profile.StripPatterns);
     }
+
+    private static readonly Regex Placeholder =
+        new(@"\{(SelectedText|UserInput|TargetLanguage)\}", RegexOptions.Compiled);
+
+    private static readonly Regex ClosingDataTag =
+        new(@"<(/\s*(?:source_text|user_draft)\s*>)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// Selected text / user input that contains a closing data tag (e.g. "</source_text>")
+    /// would end the prompt's data boundary early and turn the rest into instructions.
+    /// Swap its "<" for a fullwidth "＜" so the text stays readable but can't close the tag.
+    internal static string EscapeDataTags(string text) =>
+        ClosingDataTag.Replace(text, "＜$1");
 
     // ── Private helpers ────────────────────────────────────────────────────
 
