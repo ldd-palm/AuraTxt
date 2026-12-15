@@ -53,6 +53,20 @@ public static class PromptService
     public static string ResolveFullPath(string promptRef) =>
         Path.IsPathRooted(promptRef) ? promptRef : Path.Combine(AppContext.BaseDirectory, promptRef);
 
+    /// True when `promptRef` is a file reference pointing at `fullPath` (case-insensitive).
+    /// Relative refs resolve against BaseDirectory, never the current directory — the one
+    /// rule every "is this prompt file still in use?" check (CLI and TUI) must share.
+    public static bool RefersTo(string? promptRef, string fullPath)
+    {
+        if (!IsFileRef(promptRef)) return false;
+        try
+        {
+            return string.Equals(Path.GetFullPath(ResolveFullPath(promptRef!)),
+                                 Path.GetFullPath(fullPath), StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
+
     /// Rewrites an absolute path that lives inside AppContext.BaseDirectory (the portable
     /// folder) to a path relative to it, for storage in config.json — so the folder can be
     /// copied/renamed/moved without breaking prompt references. Leaves already-relative

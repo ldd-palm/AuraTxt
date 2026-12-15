@@ -99,7 +99,7 @@ public class ActionFeaturesPage : PageBase
 
     // IsFileRef alone would misclassify inline templates that merely contain '/'
     // (e.g. Terminal's "cmd.exe /C {SelectedText}", see SPEC.md §8.1) — confirm the
-    // path actually resolves to a file, same pattern TuiApp.SamePath uses.
+    // path actually resolves to a file, same pattern PromptService.RefersTo uses.
     private static string PromptFileName(ActionItem a)
     {
         if (string.IsNullOrEmpty(a.Prompt) || !PromptService.IsFileRef(a.Prompt)) return "-";

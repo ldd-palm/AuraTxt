@@ -88,21 +88,10 @@ public class TuiApp(ConfigService configService)
         return r is null ? modelRef : $"{r.Value.provider.DisplayName} / {r.Value.model.Alias}";
     }
 
-    internal static bool SamePath(string? a, string b)
-    {
-        if (string.IsNullOrEmpty(a) || !PromptService.IsFileRef(a)) return false;
-        try
-        {
-            var fullA = PromptService.ResolveFullPath(a);
-            return string.Equals(Path.GetFullPath(fullA), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
-        }
-        catch { return false; }
-    }
-
     internal List<string> PromptUsers(string path)
     {
-        var users = Cfg.Actions.Where(a => SamePath(a.Prompt, path)).Select(a => a.Name).ToList();
-        if (SamePath(Cfg.Settings.SystemPrompt, path)) users.Add("(General Settings)");
+        var users = Cfg.Actions.Where(a => PromptService.RefersTo(a.Prompt, path)).Select(a => a.Name).ToList();
+        if (PromptService.RefersTo(Cfg.Settings.SystemPrompt, path)) users.Add("(General Settings)");
         return users;
     }
 
