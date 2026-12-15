@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using AuraTxt.Core.Adapters;
 using AuraTxt.Core.Models;
 using AuraTxt.Core.Util;
@@ -71,8 +72,8 @@ public class AiClient
         // action's own prompt (resolving a file ref to its content).
         var systemPrompt = PromptService.Resolve(ConfigService.DefaultSettings?.SystemPrompt ?? "");
         var userPrompt   = (promptOverride ?? PromptService.Resolve(action.Prompt))
-            .Replace("{SelectedText}",   selectedText)
-            .Replace("{UserInput}",      userInput)
+            .Replace("{SelectedText}",   EscapeDataTags(selectedText))
+            .Replace("{UserInput}",      EscapeDataTags(userInput))
             .Replace("{TargetLanguage}", ConfigService.DefaultSettings?.TargetLanguage ?? "zh-CN");
 
         var @params = new Dictionary<string, JsonNode?>();
@@ -102,6 +103,15 @@ public class AiClient
         };
         return (req, profile.StripPatterns);
     }
+
+    private static readonly Regex ClosingDataTag =
+        new(@"<(/\s*(?:source_text|user_draft)\s*>)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// Selected text / user input that contains a closing data tag (e.g. "</source_text>")
+    /// would end the prompt's data boundary early and turn the rest into instructions.
+    /// Swap its "<" for a fullwidth "＜" so the text stays readable but can't close the tag.
+    internal static string EscapeDataTags(string text) =>
+        ClosingDataTag.Replace(text, "＜$1");
 
     // ── Private helpers ────────────────────────────────────────────────────
 
