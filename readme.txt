@@ -55,6 +55,16 @@ WHAT'S NEW IN v3.2
   History stays the first tab
 - DeepL has been removed: the web service it relied on stopped
   working. Any action that used DeepL now uses Google Translate
+- A pinned result window no longer blocks the action bar: keep it
+  open for reference and keep selecting text in other apps
+- Built-in prompts now restate the task after the selected text, so
+  models are less likely to answer a question inside it instead of
+  translating/polishing it. Existing installs keep their own
+  prompts; compare with this zip's prompts\ folder to pick it up
+- Fixes: Replace from a pinned window pasting into the wrong app;
+  hotkeys coming back after sleep while paused; renaming the current
+  snippet tab; auracfg rejecting unknown options, catching hotkey
+  clashes like Alt+Ctrl+T vs Ctrl+Alt+T, and other config checks
 
 --------------------------------------------------------------------
 QUICK START
