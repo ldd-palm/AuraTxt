@@ -228,14 +228,14 @@ class ActionItem {
 | IsMonitoringPaused | 暂停划词监控（托盘 Pause）；同时注销全部热键 |
 | IsMenuHidden | 只隐藏弹出菜单，热键仍生效 |
 | MenuSuppressUntil (DateTime) | 冷却：不同关闭原因用不同时长（见下），期间不重弹菜单 |
-| IsResultWindowOpen | 结果窗口开启期间钩子忽略 MouseUp |
+| IsResultWindowOpen | 任一结果窗口开启期间钩子忽略 MouseUp。**计数而非 bool**：窗口构造时 `ResultWindowOpened()`、`Closed` 时 `ResultWindowClosed()`——pin 住一个窗口再开第二个时，关掉其中一个不能误报"已无结果窗"（R02） |
 | LastProcessedText | 去重缓存：同文本不重复弹菜单 |
 | ActiveMenu (Window?) | 当前可见菜单引用，light-dismiss 用 |
 | IsMenuUpdating | UpdateMenu 期间阻止 SafeClose |
 | SelectionActioned | 选区状态机标志（见下） |
 | SessionResultWindowWidth (double?) | ResultWindow 当前会话宽度覆盖；null=使用 XAML 默认值；重启后归零 |
 | SessionInteractiveWindowWidth (double?) | InteractiveWindow 同上 |
-| SourceWindowHandle (IntPtr) | 触发动作前记录的源窗口句柄；Replace 按钮用此 HWND 切回源窗口并模拟 Ctrl+V |
+| SourceWindowHandle (IntPtr) | 触发动作前记录的源窗口句柄。**[关键]** 结果窗口在构造时把它拷进自己的 `_sourceHwnd`，Replace 用窗口自己的副本——全局值会被下一次动作覆盖，pin 住的旧窗口若读全局值会粘贴到别的应用（R02） |
 
 **写入约束 [关键]**：`LastProcessedText`/`SelectionActioned` 只应通过 `AppState.MarkDeselected()`/`MarkNewSelection(text)`/`MarkActionTaken()` 三个方法写入（见 §5.4），不要在别处直接赋值——早期分散赋值的实现曾导致双击路径遗漏重置 `SelectionActioned`（已修复）。
 
@@ -518,9 +518,9 @@ LogService：静态类，`Enabled`+`LogPath` 控制；`Info/Error/Raw` 三个方
   - `PromptService.Resolve(action.Prompt)` 得到 prompt 文本；占位符替换：`{SelectedText}`→选中文本，`{UserInput}`→空串，`{TargetLanguage}`→`Settings.TargetLanguage`（原始代码如 `"zh-CN"`/`"de"`，不转换成语言名称，缺省回落 `"zh-CN"`）。**[关键]** system prompt 只经 `PromptService.Resolve`，不做任何占位符替换——`{SelectedText}`/`{UserInput}`/`{TargetLanguage}` 写在 system prompt 里不会被替换，会原样输出。
   - 显示 "Processing…"，调用 `AiClient.StreamAsync(providerId, provider, model, action, selectedText, "", ct)`。内置模型（Google_Translate/Youdao_Dict/WordReference_Dict/Oxford_Dict）在 AiClient 内部拦截路由，不需要 ResultWindow 特殊处理。
   - `await foreach` 流式 delta，**首个 chunk 到达时先清空再 AppendText**；持 `CancellationTokenSource`，重跑/关窗时 Cancel；`OperationCanceledException` 静默；其他异常追加 `[Error] {message}`（含 inner）。
-- 关闭行为：`Closed` → `IsResultWindowOpen=false`、`MenuSuppressUntil = now + AppState.ResultWindowClosedCooldownMs`（见 §5.3）、取消流。**失焦自动关闭仅在 `Settings.AutoCloseOnUnfocus=true` 时生效（默认关）**：`Deactivated` 和 `GlobalHookService.OnMouseDown`（任意鼠标键）都调用窗口的 `CloseOnUnfocus()` → `SafeClose()`；`SafeClose` 受 `_closing/_editing/_pinned` 三守卫（Pin 按钮切换 `_pinned`，pin 住的窗口不会自动关）。**[关键] 不能只靠 `Deactivated`**：窗口从不激活的 ActionMenu 或热键弹出时，前台通常仍是源应用，窗口根本没被激活过，`Deactivated` 永远不会触发——所以由全局鼠标钩子兜底：`WindowFromPoint`+`GetAncestor(GA_ROOT)` 取点击处的顶层窗口，属于 AuraTxt 自身进程（窗口本身、模型下拉框弹出层、PromptEditDialog、右键菜单、其他 pin 住的结果窗口）则忽略，否则关闭所有未 pin 的结果窗口。
+- 关闭行为：`Closed` → `AppState.ResultWindowClosed()`、`MenuSuppressUntil = now + AppState.ResultWindowClosedCooldownMs`（见 §5.3）、取消流。**失焦自动关闭仅在 `Settings.AutoCloseOnUnfocus=true` 时生效（默认关）**：`Deactivated` 和 `GlobalHookService.OnMouseDown`（任意鼠标键）都调用窗口的 `CloseOnUnfocus()` → `SafeClose()`；`SafeClose` 受 `_closing/_editing/_pinned` 三守卫（Pin 按钮切换 `_pinned`，pin 住的窗口不会自动关）。**[关键] 不能只靠 `Deactivated`**：窗口从不激活的 ActionMenu 或热键弹出时，前台通常仍是源应用，窗口根本没被激活过，`Deactivated` 永远不会触发——所以由全局鼠标钩子兜底：`WindowFromPoint`+`GetAncestor(GA_ROOT)` 取点击处的顶层窗口，属于 AuraTxt 自身进程（窗口本身、模型下拉框弹出层、PromptEditDialog、右键菜单、其他 pin 住的结果窗口）则忽略，否则关闭所有未 pin 的结果窗口。
 - **键盘 [关键]**：`PreviewKeyDown`（隧道事件，必须用 Preview——TextBox 会吞 KeyDown）：Esc 关闭；其余单字母快捷键 P(Edit)/G(Regen)/R(Replace)/C(CopyAll)/T(Pin) **仅在无修饰键且焦点不在可编辑 TextBox 时生效**——保证 Ctrl+C 隧道到 TextBox 复制选区、输入框打字不被劫持。
-- **Replace ↩️(R) [关键]**：点击时先保存 `text=ResultText.Text`、`hwnd=AppState.SourceWindowHandle`，然后**先 `Close()`**，再 `await ReplaceInSourceWindowAsync(hwnd, text)`。顺序至关重要——结果窗若仍可见时调 `SetForegroundWindow` 会与 OS 焦点管理竞争导致失败；窗口关闭后 OS 自然归还焦点给源窗口，再显式 `SetForegroundWindow` 更可靠。`ReplaceInSourceWindowAsync` 内部步骤见 §5.5.1（写剪贴板→检查 `SetForegroundWindow` 返回值→`Task.Delay(150ms)`→复核前台窗口未变→`keybd_event(Ctrl+V)`）。HWND 来源：鼠标路径由 GlobalHookService 在 `Dispatcher.BeginInvoke` 前捕获；**热键路径由 `HotkeyService.FireActionAsync` 在首个 await 前捕获**。
+- **Replace ↩️(R) [关键]**：点击时先保存 `text=ResultText.Text`、`hwnd=_sourceHwnd`（窗口构造时捕获的源窗口，见 §5.3 AppState 表），然后**先 `Close()`**，再 `await ReplaceInSourceWindowAsync(hwnd, text)`。顺序至关重要——结果窗若仍可见时调 `SetForegroundWindow` 会与 OS 焦点管理竞争导致失败；窗口关闭后 OS 自然归还焦点给源窗口，再显式 `SetForegroundWindow` 更可靠。`ReplaceInSourceWindowAsync` 内部步骤见 §5.5.1（写剪贴板→检查 `SetForegroundWindow` 返回值→`Task.Delay(150ms)`→复核前台窗口未变→`keybd_event(Ctrl+V)`）。HWND 来源：鼠标路径由 GlobalHookService 在 `Dispatcher.BeginInvoke` 前捕获；**热键路径由 `HotkeyService.FireActionAsync` 在首个 await 前捕获**。
 - Edit Prompt：内置模型 → 只读弹窗提示"内置模型不支持自定义 prompt，目标语言是 X"；AI 模型 → `PromptEditDialog` 编辑当前 prompt 文本（见 §7.4）。Generate → 用编辑后的文本重跑（临时，不写文件）；Save → 确认后覆盖 prompt 文件再重跑。弹窗期间 `_editing=true` 防 Deactivated 误关父窗。**[关键] 编辑后的 prompt 必须经 `promptOverride` 传入 `AiClient.StreamAsync`**（`RunAsync` 传 `_currentPrompt`）——`BuildRequest` 默认重新 `PromptService.Resolve(action.Prompt)` 读原文件，不传 override 的话编辑内容会被静默忽略（曾经的真实 bug：Edit Prompt 改了没反应，已修复）。InteractiveWindow 同理（`GenerateAsync` 传 `_currentPrompt`）。
 
 ### 7.3 InteractiveWindow（交互窗）

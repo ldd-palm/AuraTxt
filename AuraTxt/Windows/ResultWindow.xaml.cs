@@ -15,6 +15,9 @@ public partial class ResultWindow : Window
     private string                _currentPrompt;
     private (ProviderConfig provider, ModelEntry model)? _activeModel;
     private bool _closing;
+    // The window the user was in when this action fired — captured now, because the shared
+    // AppState.SourceWindowHandle is overwritten by the next action while this one is still open.
+    private readonly IntPtr _sourceHwnd = AppState.SourceWindowHandle;
     private bool _editing;
     private bool _pinned;
     private CancellationTokenSource? _streamCts;
@@ -74,13 +77,13 @@ public partial class ResultWindow : Window
         if (initial is not null)
             ModelPicker.SelectedValue = action.ModelId;
 
-        AppState.IsResultWindowOpen = true;
+        AppState.ResultWindowOpened();
         // Keep LastProcessedText on close — the source text is still highlighted,
         // so clearing it here would let the next click re-pop the menu. It is
         // re-armed only when the user deselects (see GlobalHookService.OnMouseUp).
         Closed += (_, _) =>
         {
-            AppState.IsResultWindowOpen = false;
+            AppState.ResultWindowClosed();
             AppState.MenuSuppressUntil  = DateTime.UtcNow.AddMilliseconds(AppState.ResultWindowClosedCooldownMs);
             _streamCts?.Cancel();
         };
@@ -187,7 +190,7 @@ public partial class ResultWindow : Window
     private async void ReplaceBtn_Click(object sender, RoutedEventArgs e)
     {
         var text = ResultText.Text;
-        var hwnd = AppState.SourceWindowHandle;
+        var hwnd = _sourceHwnd;
         _closing = true;
         Close();
         await ClipboardService.ReplaceInSourceWindowAsync(hwnd, text);
