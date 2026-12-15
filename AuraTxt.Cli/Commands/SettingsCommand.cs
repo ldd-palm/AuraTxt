@@ -7,7 +7,14 @@ public class SettingsCommand(ConfigService config)
 {
     public Task<int> ExecuteAsync(string[] args) => Task.FromResult(
         args.Length == 0 || args[0] == "--show" ? Show() :
-        args[0] == "--set" ? Set(ArgParser.Parse(args[1..])) : PrintHelp());
+        args[0] == "--set" ? Set(ArgParser.Parse(args[1..], SetOptions)) : PrintHelp());
+
+    private static readonly string[] SetOptions =
+    [
+        "font-size", "opacity", "delay-ms", "target-lang", "theme", "voice", "prompt-editor",
+        "config-editor", "terminal-console", "force-popup-key", "auto-close", "clipboard-history",
+        "clipboard-hotkey", "clipboard-size", "clipboard-plain-key",
+    ];
 
     private int Show()
     {

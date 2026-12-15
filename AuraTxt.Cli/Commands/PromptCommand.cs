@@ -11,10 +11,10 @@ public class PromptCommand(ConfigService config)
         : args[0] switch
         {
             "--list"   => List(),
-            "--show"   => Show(ArgParser.Parse(args[1..])),
-            "--add"    => Add(ArgParser.Parse(args[1..])),
-            "--update" => Update(ArgParser.Parse(args[1..])),
-            "--delete" => Delete(ArgParser.Parse(args[1..])),
+            "--show"   => Show(ArgParser.Parse(args[1..], "name")),
+            "--add"    => Add(ArgParser.Parse(args[1..], "name", "content", "file")),
+            "--update" => Update(ArgParser.Parse(args[1..], "name", "content", "file")),
+            "--delete" => Delete(ArgParser.Parse(args[1..], "name")),
             _          => PrintHelp()
         });
 

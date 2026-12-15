@@ -13,9 +13,9 @@ public class ActionCommand(ConfigService config)
         : args[0] switch
         {
             "--list"   => List(),
-            "--set"    => Set(ArgParser.Parse(args[1..])),
-            "--update" => Update(ArgParser.Parse(args[1..])),
-            "--delete" => Delete(ArgParser.Parse(args[1..])),
+            "--set"    => Set(ArgParser.Parse(args[1..], "id", "name", "icon", "model-id", "interactive", "hotkey", "prompt", "enabled", "order")),
+            "--update" => Update(ArgParser.Parse(args[1..], "id", "name", "icon", "model-id", "interactive", "hotkey", "prompt", "enabled", "order")),
+            "--delete" => Delete(ArgParser.Parse(args[1..], "id")),
             _          => PrintHelp()
         });
 
