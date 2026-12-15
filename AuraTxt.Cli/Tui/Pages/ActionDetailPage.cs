@@ -169,7 +169,8 @@ public class ActionDetailPage(string actionId) : PageBase
     private static void EditHotkey(ActionItem a, TuiApp app)
     {
         if (a.Id == "copy") { app.Renderer.SetNotice("Copy action hotkey is fixed (empty).", NoticeKind.Info); return; }
-        var hk = HotkeyCapture.Capture(app.Cfg.Actions, excludeId: a.Id);
+        var hk = HotkeyCapture.Capture(app.Cfg.Actions, excludeId: a.Id,
+            others: HotkeyValidator.SettingsHotkeys(app.Cfg.Settings));
         if (hk is null) return;
         a.Hotkey = hk; app.MarkDirty();
         if (!string.IsNullOrEmpty(hk)) app.Renderer.SetNotice($"Hotkey → {hk}");

@@ -63,7 +63,7 @@ public class DoctorCommand(ConfigService config)
         var seen = new List<ActionItem>();
         foreach (var a in cfg.Actions.Where(a => !string.IsNullOrEmpty(a.Hotkey)))
         {
-            var (res, conflictName) = hv.Validate(a.Hotkey, seen);
+            var (res, conflictName) = hv.Validate(a.Hotkey, seen, others: HotkeyValidator.SettingsHotkeys(cfg.Settings));
             if (res == HotkeyValidationResult.InvalidFormat)
                 Error($"Action \"{a.Id}\": invalid hotkey format \"{a.Hotkey}\"");
             else if (res == HotkeyValidationResult.Conflict)

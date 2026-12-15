@@ -13,7 +13,8 @@ public static class HotkeyCapture
     /// than action-hotkey editing (e.g. a double-tap gesture) reuse the same capture UX
     /// with different format rules — see HotkeyValidator.
     public static string? Capture(IEnumerable<ActionItem> actions, string? excludeId = null,
-        bool requireModifier = true, IReadOnlySet<string>? allowedModifiers = null)
+        bool requireModifier = true, IReadOnlySet<string>? allowedModifiers = null,
+        IEnumerable<(string Name, string Hotkey)>? others = null)
     {
         var validator  = new HotkeyValidator();
         var actionList = actions.ToList();
@@ -41,8 +42,8 @@ public static class HotkeyCapture
                 return "";
             }
 
-            var hotkey = Normalize(input);
-            var (res, conflict) = validator.Validate(hotkey, actionList, excludeId, requireModifier, allowedModifiers);
+            var hotkey = HotkeyValidator.Canonical(input);
+            var (res, conflict) = validator.Validate(hotkey, actionList, excludeId, requireModifier, allowedModifiers, others);
 
             switch (res)
             {
@@ -55,7 +56,7 @@ public static class HotkeyCapture
                     WriteError($"  \"{hotkey}\" is a system-reserved key. Try another.");
                     continue;
                 case HotkeyValidationResult.Conflict:
-                    WriteError($"  \"{hotkey}\" conflicts with action \"{conflict}\". Try another.");
+                    WriteError($"  \"{hotkey}\" conflicts with \"{conflict}\". Try another.");
                     continue;
                 default:
                     Console.ForegroundColor = ConsoleColor.Green;
@@ -65,13 +66,6 @@ public static class HotkeyCapture
             }
         }
     }
-
-    /// Title-cases each segment so "alt+t" → "Alt+T", "ctrl+shift+f12" → "Ctrl+Shift+F12".
-    private static string Normalize(string hotkey) =>
-        string.Join("+", hotkey.Split('+')
-            .Select(p => p.Trim())
-            .Where(p => p.Length > 0)
-            .Select(p => char.ToUpper(p[0]) + p[1..].ToLower()));
 
     private static void WriteError(string msg)
     {

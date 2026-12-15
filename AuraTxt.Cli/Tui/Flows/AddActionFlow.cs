@@ -42,7 +42,7 @@ public static class AddActionFlow
             if (cmd != null) prompt = cmd;
         }
 
-        var hotkey  = HotkeyCapture.Capture(app.Cfg.Actions);
+        var hotkey  = HotkeyCapture.Capture(app.Cfg.Actions, others: HotkeyValidator.SettingsHotkeys(app.Cfg.Settings));
         if (hotkey is null) return;
         var enabled = app.Renderer.Confirm("Enable this action?");
 
