@@ -79,8 +79,13 @@ public class AiClient
         };
         // One pass over the template: inserted text is never scanned again, so a selection
         // that literally contains "{UserInput}" stays as written instead of being replaced.
-        var userPrompt = Placeholder.Replace(
-            promptOverride ?? PromptService.Resolve(action.Prompt), m => values[m.Groups[1].Value]);
+        var template   = promptOverride ?? PromptService.Resolve(action.Prompt);
+        var userPrompt = Placeholder.Replace(template, m => values[m.Groups[1].Value]);
+        // A prompt with no {SelectedText} (typically one rewritten on the fly in the result
+        // window, e.g. "explain the selected text") would never show the model the selection.
+        // Attach it as the usual data block instead of silently dropping it.
+        if (!template.Contains("{SelectedText}") && !string.IsNullOrWhiteSpace(selectedText))
+            userPrompt += $"\n\n<source_text>{values["SelectedText"]}</source_text>\n\n{PromptService.GenericReminder}";
 
         var @params = new Dictionary<string, JsonNode?>();
         foreach (var (k, v) in profile.RecommendedParams)
