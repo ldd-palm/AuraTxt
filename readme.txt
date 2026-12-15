@@ -1,5 +1,5 @@
 ====================================================================
- AuraTxt v3.2
+ AuraTxt v3.3
  A portable, highly customizable AI text assistant for Windows
 ====================================================================
 
@@ -48,23 +48,21 @@ WHAT YOU GET
   About window)
 
 --------------------------------------------------------------------
-WHAT'S NEW IN v3.2
+WHAT'S NEW IN v3.3
 --------------------------------------------------------------------
-- New snippet tabs in the clipboard history window (see above): a
-  vertical tab strip on the right edge replaces the version label;
-  History stays the first tab
-- DeepL has been removed: the web service it relied on stopped
-  working. Any action that used DeepL now uses Google Translate
-- A pinned result window no longer blocks the action bar: keep it
-  open for reference and keep selecting text in other apps
-- Built-in prompts now restate the task after the selected text, so
-  models are less likely to answer a question inside it instead of
-  translating/polishing it. Existing installs keep their own
-  prompts; compare with this zip's prompts\ folder to pick it up
-- Fixes: Replace from a pinned window pasting into the wrong app;
-  hotkeys coming back after sleep while paused; renaming the current
-  snippet tab; auracfg rejecting unknown options, catching hotkey
-  clashes like Alt+Ctrl+T vs Ctrl+Alt+T, and other config checks
+- Edit the prompt on the fly and just say what you want: in a
+  result window press P, replace the prompt with e.g. "explain the
+  selected text", and click Generate -- the highlighted text is
+  attached automatically even if the prompt doesn't mention it
+- Saving an edited prompt now confirms it: the window title shows
+  "Prompt saved" for a moment
+- The reminder at the end of the built-in prompts no longer names
+  a specific task, so changing just the task line (proofread ->
+  explain) no longer contradicts it. Existing installs keep their
+  own prompts; compare with this zip's prompts\ folder
+- auracfg: the UI Language option is now labelled "UI Language
+  (AuraTxt)" -- it switches AuraTxt's windows and tray menu;
+  auracfg itself stays in English
 
 --------------------------------------------------------------------
 QUICK START
