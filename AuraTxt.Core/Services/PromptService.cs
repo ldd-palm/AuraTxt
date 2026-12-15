@@ -131,6 +131,7 @@ public static class PromptService
         File.Exists(Path.Combine(PromptsDir, $"{name}.md"));
 
     // ── Default seed content ─────────────────────────────────────────────────
+    /// Seeds prompts/system.md and is AppSettings.SystemPrompt's inline fallback — one text, two uses.
     public const string DefaultSystemPrompt =
         "You are a high-precision text-processing engine.\n" +
         "\n" +
