@@ -1,3 +1,4 @@
+using AuraTxt.Core.Adapters;
 using AuraTxt.Core.Models;
 using AuraTxt.Core.Services;
 
@@ -104,11 +105,17 @@ public class DoctorCommand(ConfigService config)
         // 2. Profile resolution success
         int badProfiles = 0;
         foreach (var (pid, provider) in cfg.Models.Where(kv => kv.Key != "default"))
-        foreach (var model in provider.Models)
         {
-            try { ProfileService.Resolve(model, provider.AdapterType); }
-            catch (ProfileNotFoundException ex) { Error(ex.Message); badProfiles++; }
-            catch (ProfileAdapterMismatchException ex) { Error(ex.Message); badProfiles++; }
+            // Same rule the app uses to pick an adapter — an unknown type fails every request.
+            try { AdapterRegistry.Normalise(provider.AdapterType); }
+            catch (ArgumentException ex) { Error($"Provider \"{pid}\": {ex.Message}"); badProfiles++; continue; }
+
+            foreach (var model in provider.Models)
+            {
+                try { ProfileService.Resolve(model, provider.AdapterType); }
+                catch (ProfileNotFoundException ex) { Error(ex.Message); badProfiles++; }
+                catch (ProfileAdapterMismatchException ex) { Error(ex.Message); badProfiles++; }
+            }
         }
         if (badProfiles == 0 && cfg.Models.Any(kv => kv.Key != "default"))
             Ok("All models resolve to a compatible profile");

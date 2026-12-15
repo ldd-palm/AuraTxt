@@ -1,6 +1,7 @@
 // AuraTxt.Core/Services/ProfileService.cs
 using System.Reflection;
 using System.Text.Json;
+using AuraTxt.Core.Adapters;
 using AuraTxt.Core.Models;
 using AuraTxt.Core.Util;
 
@@ -121,12 +122,8 @@ public static class ProfileService
 
     public static ProfileFile Resolve(ModelEntry entry, string adapterType)
     {
-        // Normalise aliases so callers don't need to pre-process
-        adapterType = adapterType.ToLowerInvariant() switch
-        {
-            "gemini" or "gemini_native" => "gemini_native",
-            _                           => "openai_compatible"
-        };
+        // Normalise aliases so callers don't need to pre-process; unknown types throw.
+        adapterType = AdapterRegistry.Normalise(adapterType);
 
         List<ProfileFile> profiles;
         lock (_lock) { profiles = _cache; }

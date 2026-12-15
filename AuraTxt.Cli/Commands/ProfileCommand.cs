@@ -130,7 +130,9 @@ public static class ProfileCommand
         var model = provider.Models.FirstOrDefault(m => m.TargetModel == modelTarget);
         if (model is null) { Console.Error.WriteLine($"Model '{modelTarget}' not found in provider '{providerId}'."); return 1; }
 
-        var profile = ProfileService.Resolve(model, provider.AdapterType);
+        ProfileFile profile;
+        try { profile = ProfileService.Resolve(model, provider.AdapterType); }
+        catch (ArgumentException ex) { Console.Error.WriteLine($"Provider '{providerId}': {ex.Message}"); return 1; }
         Console.WriteLine($"Resolved profile:  {profile.Id} ({(profile.IsUserFile ? "on-disk" : "embedded")}, priority={profile.Priority})");
         Console.WriteLine($"Thinking location: {profile.Thinking?.Location ?? "(null)"}");
         Console.WriteLine($"Disable payload:   {profile.Thinking?.Modes.Disable.ToJsonString() ?? "(none)"}");
