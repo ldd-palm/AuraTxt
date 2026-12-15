@@ -338,7 +338,7 @@ ActionProcessed LastProcessedText=T   SelectionActioned=true
 
 **语言**：`en`（英语，默认/neutral resx）、`zh-Hans`（简体中文）、`zh-Hant`（繁體中文）、`ja`（日语）、`ko`（韩语）、`es`（西班牙语）、`fr`（法语）、`de`（德语），共 8 种，由 `LocalizationService.SupportedLanguages` 枚举（含 `"auto"` 共 9 项）。**[关键]** 中文的 `"auto"` 判定不能只看两字母 ISO 码（`zh` 简繁通用，区分不出来）——`LocalizationService.Resolve` 的测试桩参数因此从"两字母 ISO 码"改成了"完整 culture 名"，按脚本子标签 `hant` 或地区码 `TW`/`HK`/`MO` 判定繁体，其余（含裸 `"zh"`）落回简体。
 
-**设置**：`AppSettings.UiLanguage`（string，默认 `"auto"`）。auracfg General Settings 页面的 "UI Language" 项（`U` 键）可切换；改动只在下次 AuraTxt 的 Reload Settings 后生效，不是实时的。
+**设置**：`AppSettings.UiLanguage`（string，默认 `"auto"`）。auracfg General Settings 页面的 "UI Language (AuraTxt)" 项（`U` 键；名称带 "(AuraTxt)"，因为它不改 auracfg 自己的语言）可切换；改动只在下次 AuraTxt 的 Reload Settings 后生效，不是实时的。
 
 **`LocalizationService`**（`AuraTxt.Core/Services/LocalizationService.cs`，纯 BCL 逻辑，无 WPF 依赖，可单元测试）：`Resolve(uiLanguage, osTwoLetterIso=null)`——`"auto"` 按 `CultureInfo.InstalledUICulture`（而非 `CurrentUICulture`——后者会被 `Apply` 改写，重复 `Resolve("auto")` 必须每次都读真实系统语言，不能读到自己上次的输出）的 `TwoLetterISOLanguageName` 映射到 7 种之一，不认识的语言落回 `en`；显式代码直接透传，非法代码同样落回 `en`。`Apply(uiLanguage)`——设置 `CultureInfo.CurrentUICulture` + `DefaultThreadCurrentUICulture`。
 
