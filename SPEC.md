@@ -228,7 +228,7 @@ class ActionItem {
 | IsMonitoringPaused | 暂停划词监控（托盘 Pause）；同时注销全部热键 |
 | IsMenuHidden | 只隐藏弹出菜单，热键仍生效 |
 | MenuSuppressUntil (DateTime) | 冷却：不同关闭原因用不同时长（见下），期间不重弹菜单 |
-| IsResultWindowOpen | 任一结果窗口开启期间钩子忽略 MouseUp。**计数而非 bool**：窗口构造时 `ResultWindowOpened()`、`Closed` 时 `ResultWindowClosed()`——pin 住一个窗口再开第二个时，关掉其中一个不能误报"已无结果窗"（R02） |
+| IsResultWindowOpen | 任一**未 pin** 的结果窗口开启期间钩子忽略 MouseUp。**计数而非 bool**：窗口构造时 `ResultWindowOpened()`、`Closed` 时 `ResultWindowClosed()`——关掉两个窗口之一不能误报"已无结果窗"（R02）。**pin 住的窗口不计入**（pin 时减一、取消 pin 时加一、pin 状态下关闭不再减），pin 的意义是"留着参考、继续干活"，别的应用里划词照常弹菜单。相应地 `CaptureAndShowMenuAsync` 另加 `IsOwnWindow` 检查：前台窗口属于本进程（如在 pin 住的结果窗里选文字）时不弹菜单 |
 | LastProcessedText | 去重缓存：同文本不重复弹菜单 |
 | ActiveMenu (Window?) | 当前可见菜单引用，light-dismiss 用 |
 | IsMenuUpdating | UpdateMenu 期间阻止 SafeClose |

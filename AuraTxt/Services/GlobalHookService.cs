@@ -236,6 +236,13 @@ public class GlobalHookService
 
     private const uint GA_ROOT = 2;
 
+    private static bool IsOwnWindow(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero) return false;
+        GetWindowThreadProcessId(hwnd, out var pid);
+        return pid == (uint)Environment.ProcessId;
+    }
+
     /// Settings.AutoCloseOnUnfocus (checked by each window's CloseOnUnfocus). A click that
     /// lands on any of AuraTxt's own top-level windows — the result window itself, its
     /// model-picker dropdown popup, the prompt editor dialog, a TextBox context menu,
@@ -284,6 +291,9 @@ public class GlobalHookService
     private async Task CaptureAndShowMenuAsync(System.Drawing.Point pos, bool allowInPlaceUpdate, CancellationToken token)
     {
         if (AppState.IsResultWindowOpen) return;
+        // Selecting text inside one of AuraTxt's own windows (e.g. a pinned result window,
+        // which doesn't count as "open" above) must not pop the menu over it.
+        if (IsOwnWindow(ClipboardService.CaptureSourceWindow())) return;
 
         var cfg = _config.Load();
         // A game may be in the foreground — don't inject a synthetic Ctrl+C into it

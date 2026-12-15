@@ -83,7 +83,7 @@ public partial class ResultWindow : Window
         // re-armed only when the user deselects (see GlobalHookService.OnMouseUp).
         Closed += (_, _) =>
         {
-            AppState.ResultWindowClosed();
+            if (!_pinned) AppState.ResultWindowClosed(); // a pinned window already left the count
             AppState.MenuSuppressUntil  = DateTime.UtcNow.AddMilliseconds(AppState.ResultWindowClosedCooldownMs);
             _streamCts?.Cancel();
         };
@@ -169,6 +169,7 @@ public partial class ResultWindow : Window
     {
         _pinned      = !_pinned;
         PinBtn.Opacity = _pinned ? 1.0 : 0.45;
+        if (_pinned) AppState.ResultWindowClosed(); else AppState.ResultWindowOpened();
     }
     private async void RegenBtn_Click(object sender, RoutedEventArgs e) => await RunAsync();
     private async void CopyBtn_Click(object sender, RoutedEventArgs e)

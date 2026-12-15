@@ -70,7 +70,7 @@ public partial class InteractiveWindow : Window
         // Keep LastProcessedText on close (re-armed only on deselect — see GlobalHookService).
         Closed += (_, _) =>
         {
-            AppState.ResultWindowClosed();
+            if (!_pinned) AppState.ResultWindowClosed(); // a pinned window already left the count
             AppState.MenuSuppressUntil  = DateTime.UtcNow.AddMilliseconds(AppState.ResultWindowClosedCooldownMs);
             _streamCts?.Cancel();
         };
@@ -185,6 +185,7 @@ public partial class InteractiveWindow : Window
     {
         _pinned        = !_pinned;
         PinBtn.Opacity = _pinned ? 1.0 : 0.45;
+        if (_pinned) AppState.ResultWindowClosed(); else AppState.ResultWindowOpened();
     }
 
     private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)

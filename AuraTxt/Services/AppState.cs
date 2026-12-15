@@ -19,9 +19,11 @@ public static class AppState
     /// Suppress the action menu until this UTC time (prevents re-trigger after action selected).
     public static DateTime MenuSuppressUntil { get; set; } = DateTime.MinValue;
 
-    /// True while any ResultWindow or InteractiveWindow is open — hook ignores all mouse-up
-    /// events. A count, not a bool: with a pinned window plus a new one open, closing either
-    /// must not report "none open" while the other is still up. UI thread only.
+    /// True while any un-pinned ResultWindow or InteractiveWindow is open — hook ignores all
+    /// mouse-up events. Pinned windows are left out (a pin means "keep this for reference
+    /// while I keep working", so selecting elsewhere must still pop the menu); they leave
+    /// the count on pin and rejoin on unpin. A count, not a bool, so closing one of two
+    /// open windows doesn't report "none open". UI thread only.
     public static bool IsResultWindowOpen => _openResultWindows > 0;
     private static int _openResultWindows;
     public static void ResultWindowOpened() => _openResultWindows++;
