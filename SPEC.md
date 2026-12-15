@@ -752,7 +752,7 @@ dotnet publish AuraTxt.Cli/AuraTxt.Cli.csproj -c Release -r win-x64 --self-conta
 Compress-Archive -Path publish/staging/AuraTXT -DestinationPath AuraTXT.zip
 ```
 
-**[关键] zip 文件名不带版本号**（`AuraTXT.zip`/`AuraTXT_self_contained.zip`，固定不变，从 v2.1 起如此）——好处是 README.md 的 Download 链接可以指向 `releases/latest/download/...`，每次发新版本都不用跟着改链接。传目录路径本身（而非 `目录\*` 通配符）才会保留 `AuraTXT/` 这层根目录（大小写需与 zip 文件名一致）。框架依赖版和自包含版各自独立 stage + 压缩一次（自包含版发布会覆盖 `publish/release` 里的 exe，需重新 stage）。
+**[关键] zip 文件名不带版本号**（`AuraTXT.zip`/`AuraTXT_self_contained.zip`，固定不变，从 v2.1 起如此）——好处是 README.md 的 Download 链接可以指向 `releases/latest/download/...`，每次发新版本都不用跟着改链接。传目录路径本身（而非 `目录\*` 通配符）才会保留 `AuraTXT/` 这层根目录（大小写需与 zip 文件名一致）。框架依赖版和自包含版各自独立 stage + 压缩一次，顺序是**先自包含版、后框架依赖版**（见 §12.4 收尾）；切换模式时 SDK 会清掉上一模式的产物（含自包含版的 `*_cor3.dll`），但也可能误删数据文件，切换前照例备份。
 
 ### 12.4 上传到 GitHub Release
 
@@ -777,7 +777,7 @@ gh release create vX.Y AuraTXT.zip AuraTXT_self_contained.zip --title "AuraTxt v
 
 发布说明固定包含几块：What's new（本版变化，按用户能感知到的粒度写，不是 commit log）、Upgrading（涉及升级风险时提醒"解压到新目录、不要覆盖已有安装"，见 `readme.txt` 的 UPGRADING 一节）、Downloads（两个包的大小/依赖对照表）。
 
-**收尾**：因为 zip 文件名不再带版本号，`README.md` 的 Download 链接指向 `releases/latest/download/AuraTXT.zip`/`AuraTXT_self_contained.zip`，不需要每次发布都改——只有版本号描述文字本身变了才需要动 README.md；`publish/release` 里的 exe/dll/pdb 是可重新生成的构建产物，上传完成后可以删掉，只留 `config.json`/`prompts/`/`profiles/`/`themes/`/`icons/`/`readme.txt` 这些真实数据（见 §12.2 的目录混用说明）；`publish/staging/`、根目录下的 `AuraTXT*.zip` 也一并清理。
+**收尾**：因为 zip 文件名不再带版本号，`README.md` 的 Download 链接指向 `releases/latest/download/AuraTXT.zip`/`AuraTXT_self_contained.zip`，不需要每次发布都改——只有版本号描述文字本身变了才需要动 README.md；**[关键] 打包顺序：先自包含版、后框架依赖版**，上传完成后 **`publish/release` 里保留框架依赖版的 `AuraTxt.exe`/`auracfg.exe`**（pdb 已删）——维护者直接在本机从这里运行；只清理 `publish/staging/` 和根目录下的 `AuraTXT*.zip`。（反过来先框架依赖后自包含的话，最后留在目录里的是 ~70MB 的自包含 exe 和一堆 `*_cor3.dll`，不适合本机日常使用。）
 
 ## 13. 测试要求（xunit）
 
