@@ -65,6 +65,7 @@ public static class Strings
     public static string PromptEdit_SaveButton     => Rm.GetString(nameof(PromptEdit_SaveButton))!;
     public static string PromptEdit_SaveConfirmFormat => Rm.GetString(nameof(PromptEdit_SaveConfirmFormat))!;
     public static string PromptEdit_SaveFailedFormat  => Rm.GetString(nameof(PromptEdit_SaveFailedFormat))!;
+    public static string PromptEdit_Saved             => Rm.GetString(nameof(PromptEdit_Saved))!;
     public static string PromptEdit_InlineNoFile   => Rm.GetString(nameof(PromptEdit_InlineNoFile))!;
     public static string Interactive_InputLabel    => Rm.GetString(nameof(Interactive_InputLabel))!;
     public static string Interactive_ResultLabel   => Rm.GetString(nameof(Interactive_ResultLabel))!;

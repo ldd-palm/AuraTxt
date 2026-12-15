@@ -174,7 +174,11 @@ public partial class InteractiveWindow : Window
         try
         {
             var dlg = new PromptEditDialog(_currentPrompt, _action.Prompt) { Owner = this };
-            if (dlg.ShowDialog() == true) _currentPrompt = dlg.Result;
+            if (dlg.ShowDialog() == true)
+            {
+                _currentPrompt = dlg.Result;
+                if (dlg.Saved) _ = PromptEditDialog.FlashSavedAsync(TitleLabel);
+            }
         }
         finally { _editing = false; }
     }

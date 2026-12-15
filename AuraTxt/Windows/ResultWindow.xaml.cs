@@ -220,7 +220,12 @@ public partial class ResultWindow : Window
         try
         {
             var dlg = new PromptEditDialog(_currentPrompt, _action.Prompt) { Owner = this };
-            if (dlg.ShowDialog() == true) { _currentPrompt = dlg.Result; _ = RunAsync(); }
+            if (dlg.ShowDialog() == true)
+            {
+                _currentPrompt = dlg.Result;
+                if (dlg.Saved) _ = PromptEditDialog.FlashSavedAsync(TitleLabel);
+                _ = RunAsync();
+            }
         }
         finally { _editing = false; }
     }
