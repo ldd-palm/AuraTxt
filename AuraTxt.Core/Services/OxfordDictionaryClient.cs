@@ -1,5 +1,6 @@
 using System.Net.Http;
 using System.Text.RegularExpressions;
+using AuraTxt.Core.Util;
 
 namespace AuraTxt.Core.Services;
 
@@ -49,13 +50,6 @@ public class OxfordDictionaryClient
 
         inner = Regex.Replace(inner, @"<script[\s\S]*?</script>", "", RegexOptions.IgnoreCase);
         inner = Regex.Replace(inner, @"<div class=""sound(.|\n)*?</div>", "", RegexOptions.IgnoreCase);
-        inner = Regex.Replace(inner, @"</(div|p|li|h[1-6]|tr|ul|ol|table)>", "\n", RegexOptions.IgnoreCase);
-        inner = Regex.Replace(inner, @"<br\s*/?>", "\n", RegexOptions.IgnoreCase);
-        inner = Regex.Replace(inner, "<[^>]+>", "");
-        inner = System.Net.WebUtility.HtmlDecode(inner);
-        inner = Regex.Replace(inner, @"[^\S\n]+", " ");
-        inner = Regex.Replace(inner, @" *\n *", "\n");
-        inner = Regex.Replace(inner, @"\n{3,}", "\n\n");
-        return inner.Trim();
+        return HtmlText.ToPlainText(inner);
     }
 }

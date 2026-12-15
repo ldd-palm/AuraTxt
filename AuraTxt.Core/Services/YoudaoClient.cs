@@ -1,4 +1,5 @@
 using System.Net.Http;
+using AuraTxt.Core.Util;
 
 namespace AuraTxt.Core.Services;
 
@@ -61,11 +62,6 @@ public class YoudaoClient
             @"<style[^>]*>.*?</style>",
             System.Text.RegularExpressions.RegexOptions.Singleline |
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        var rxBlock = new System.Text.RegularExpressions.Regex(
-            @"</(div|p|li|h[1-6]|tr|ul|ol|table)>",
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        var rxBr = new System.Text.RegularExpressions.Regex(
-            @"<br\s*/?>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
         inner = rxStyle.Replace(inner, "");
         inner = System.Text.RegularExpressions.Regex.Replace(inner, @"\s+", " ");
@@ -73,13 +69,7 @@ public class YoudaoClient
         inner = System.Text.RegularExpressions.Regex.Replace(
             inner, @"<div\s+class=""baav"">",
             "\n", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        inner = rxBlock.Replace(inner, "\n");
-        inner = rxBr.Replace(inner, "\n");
-        inner = System.Text.RegularExpressions.Regex.Replace(inner, "<[^>]+>", "");
-        inner = System.Net.WebUtility.HtmlDecode(inner);
-        inner = System.Text.RegularExpressions.Regex.Replace(inner, @"[^\S\n]+", " ");
-        inner = System.Text.RegularExpressions.Regex.Replace(inner, @" *\n *", "\n");
-        inner = System.Text.RegularExpressions.Regex.Replace(inner, @"\n{3,}", "\n\n");
+        inner = HtmlText.ToPlainText(inner);
 
         // Remove noise lines
         inner = System.Text.RegularExpressions.Regex.Replace(inner, @"^\s*(相关文章|更多权威例句)\s*$", "",
