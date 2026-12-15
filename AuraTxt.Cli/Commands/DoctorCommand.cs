@@ -1,3 +1,4 @@
+using AuraTxt.Core.Adapters;
 using AuraTxt.Core.Models;
 using AuraTxt.Core.Services;
 
@@ -7,6 +8,7 @@ public class DoctorCommand(ConfigService config)
 {
     private int _errors, _warnings;
 
+    /// `auracfg doctor`: load config.json, then check it.
     public int Execute()
     {
         _errors = _warnings = 0;
@@ -24,6 +26,21 @@ public class DoctorCommand(ConfigService config)
             PrintSummary();
             return 2;
         }
+        return CheckLoaded(cfg, config.LoadFixes);
+    }
+
+    /// Checks an already-loaded config (the TUI passes its in-memory one, no temp file).
+    /// `loadFixes`: invalid values Load already replaced (ConfigService.LoadFixes) — the
+    /// ConfigRoot no longer shows them, so they're reported from here.
+    public int Check(ConfigRoot cfg, IReadOnlyList<string> loadFixes)
+    {
+        _errors = _warnings = 0;
+        Console.WriteLine("Running config diagnostics...");
+        return CheckLoaded(cfg, loadFixes);
+    }
+
+    private int CheckLoaded(ConfigRoot cfg, IReadOnlyList<string> loadFixes)
+    {
 
         var dupIds = cfg.Actions
             .GroupBy(a => a.Id, StringComparer.OrdinalIgnoreCase)
@@ -62,7 +79,7 @@ public class DoctorCommand(ConfigService config)
         var seen = new List<ActionItem>();
         foreach (var a in cfg.Actions.Where(a => !string.IsNullOrEmpty(a.Hotkey)))
         {
-            var (res, conflictName) = hv.Validate(a.Hotkey, seen);
+            var (res, conflictName) = hv.Validate(a.Hotkey, seen, others: HotkeyValidator.SettingsHotkeys(cfg.Settings));
             if (res == HotkeyValidationResult.InvalidFormat)
                 Error($"Action \"{a.Id}\": invalid hotkey format \"{a.Hotkey}\"");
             else if (res == HotkeyValidationResult.Conflict)
@@ -91,8 +108,10 @@ public class DoctorCommand(ConfigService config)
         if (badPrompts == 0)
             Ok("All prompt files exist");
 
-        // 1. ThinkingMode legality
+        // 1. ThinkingMode legality — Load has already replaced invalid values, so the
+        //    stored ones come from loadFixes; the loop catches any set in memory since.
         int badThinking = 0;
+        foreach (var fix in loadFixes) { Error(fix); badThinking++; }
         foreach (var action in cfg.Actions)
         {
             if (action.ThinkingMode is not ("disable" or "enable_high"))
@@ -104,11 +123,17 @@ public class DoctorCommand(ConfigService config)
         // 2. Profile resolution success
         int badProfiles = 0;
         foreach (var (pid, provider) in cfg.Models.Where(kv => kv.Key != "default"))
-        foreach (var model in provider.Models)
         {
-            try { ProfileService.Resolve(model, provider.AdapterType); }
-            catch (ProfileNotFoundException ex) { Error(ex.Message); badProfiles++; }
-            catch (ProfileAdapterMismatchException ex) { Error(ex.Message); badProfiles++; }
+            // Same rule the app uses to pick an adapter — an unknown type fails every request.
+            try { AdapterRegistry.Normalise(provider.AdapterType); }
+            catch (ArgumentException ex) { Error($"Provider \"{pid}\": {ex.Message}"); badProfiles++; continue; }
+
+            foreach (var model in provider.Models)
+            {
+                try { ProfileService.Resolve(model, provider.AdapterType); }
+                catch (ProfileNotFoundException ex) { Error(ex.Message); badProfiles++; }
+                catch (ProfileAdapterMismatchException ex) { Error(ex.Message); badProfiles++; }
+            }
         }
         if (badProfiles == 0 && cfg.Models.Any(kv => kv.Key != "default"))
             Ok("All models resolve to a compatible profile");

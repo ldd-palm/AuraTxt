@@ -43,7 +43,8 @@ public class ActionCommand(ConfigService config)
         if (opts.TryGetValue("hotkey", out var hk) && !string.IsNullOrEmpty(hk))
         {
             if (id == "copy") return Err("Copy action hotkey is fixed and cannot be changed.", 2);
-            var (res, conflict) = _hv.Validate(hk, cfg.Actions.Where(a => a.Id != id));
+            var (res, conflict) = _hv.Validate(hk, cfg.Actions.Where(a => a.Id != id),
+                others: HotkeyValidator.SettingsHotkeys(cfg.Settings));
             if (res == HotkeyValidationResult.InvalidFormat)
                 return Err($"Invalid hotkey format: {hk} (example: Alt+T)");
             if (res == HotkeyValidationResult.SystemReserved)
@@ -65,7 +66,7 @@ public class ActionCommand(ConfigService config)
             Icon          = opts.GetValueOrDefault("icon", ""),
             ModelId       = opts.GetValueOrDefault("model-id", ""),
             IsInteractive = opts.GetValueOrDefault("interactive", "false") == "true",
-            Hotkey        = opts.GetValueOrDefault("hotkey", ""),
+            Hotkey        = HotkeyValidator.Canonical(opts.GetValueOrDefault("hotkey", "")),
             Prompt        = opts.GetValueOrDefault("prompt", ""),
             Enabled       = opts.GetValueOrDefault("enabled", "true") == "true",
             Order         = order
@@ -97,14 +98,15 @@ public class ActionCommand(ConfigService config)
         if (opts.TryGetValue("hotkey", out var hk) && !string.IsNullOrEmpty(hk))
         {
             if (id == "copy") return Err("Copy action hotkey is fixed and cannot be changed.", 2);
-            var (res, conflict) = _hv.Validate(hk, cfg.Actions, excludeId: id);
+            var (res, conflict) = _hv.Validate(hk, cfg.Actions, excludeId: id,
+                others: HotkeyValidator.SettingsHotkeys(cfg.Settings));
             if (res == HotkeyValidationResult.InvalidFormat)
                 return Err($"快捷键格式无效：{hk}");
             if (res == HotkeyValidationResult.SystemReserved)
                 return Err($"系统保留热键：{hk}", 2);
             if (res == HotkeyValidationResult.Conflict)
                 return Err($"快捷键 {hk} 已被「{conflict}」使用", 2);
-            item.Hotkey = hk;
+            item.Hotkey = HotkeyValidator.Canonical(hk);
         }
 
         if (opts.TryGetValue("name",        out var n))  item.Name          = n;

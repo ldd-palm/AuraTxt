@@ -42,7 +42,14 @@ public class SettingsCommand(ConfigService config)
         var cfg = config.Load();
         var s   = cfg.Settings;
         if (opts.TryGetValue("font-size", out var fs) && int.TryParse(fs, out var fsi))
+        {
+            if (!AppSettings.IsValidFontSize(fsi))
+            {
+                Console.WriteLine($"✗ Invalid --font-size: {fsi} (must be greater than 0)");
+                return 1;
+            }
             s.FontSize = fsi;
+        }
         if (opts.TryGetValue("opacity",   out var op) && double.TryParse(op, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var opd))
             s.ResultWindowOpacity = Math.Clamp(opd, 0.1, 1.0);
         if (opts.TryGetValue("delay-ms",  out var dm) && int.TryParse(dm, out var dmi))
@@ -84,15 +91,16 @@ public class SettingsCommand(ConfigService config)
             else
             {
                 // RegisterHotKey-backed like action hotkeys → same validator and defaults.
-                var (res, conflict) = new HotkeyValidator().Validate(ch, cfg.Actions);
+                var (res, conflict) = new HotkeyValidator().Validate(ch, cfg.Actions,
+                    others: HotkeyValidator.SettingsHotkeys(s, except: HotkeyValidator.ClipboardHistoryName));
                 if (res != HotkeyValidationResult.Valid)
                 {
                     Console.WriteLine(res == HotkeyValidationResult.Conflict
-                        ? $"✗ \"{ch}\" is already used as action \"{conflict}\"'s hotkey"
+                        ? $"✗ \"{ch}\" is already used by \"{conflict}\""
                         : $"✗ Invalid --clipboard-hotkey: \"{ch}\" (e.g. Ctrl+`, Alt+V, or \"none\")");
                     return 1;
                 }
-                s.ClipboardHistoryHotkey = ch;
+                s.ClipboardHistoryHotkey = HotkeyValidator.Canonical(ch);
             }
         }
         if (opts.TryGetValue("force-popup-key", out var fp))
@@ -107,7 +115,8 @@ public class SettingsCommand(ConfigService config)
                 // just requireModifier:false + CtrlAltShiftOnly — see
                 // GlobalHookService.LoadForcePopupCombo for why "Win" isn't allowed here.
                 var (res, conflict) = new HotkeyValidator().Validate(fp, cfg.Actions,
-                    requireModifier: false, allowedModifiers: HotkeyValidator.CtrlAltShiftOnly);
+                    requireModifier: false, allowedModifiers: HotkeyValidator.CtrlAltShiftOnly,
+                    others: HotkeyValidator.SettingsHotkeys(s, except: HotkeyValidator.ForcePopupName));
                 if (res == HotkeyValidationResult.InvalidFormat)
                 {
                     Console.WriteLine($"✗ Invalid --force-popup-key format: \"{fp}\" (e.g. F1, Ctrl+F1, or \"none\")");
@@ -120,10 +129,10 @@ public class SettingsCommand(ConfigService config)
                 }
                 if (res == HotkeyValidationResult.Conflict)
                 {
-                    Console.WriteLine($"✗ \"{fp}\" is already used as action \"{conflict}\"'s hotkey");
+                    Console.WriteLine($"✗ \"{fp}\" is already used by \"{conflict}\"");
                     return 1;
                 }
-                s.ForcePopupDoubleTapKey = fp;
+                s.ForcePopupDoubleTapKey = HotkeyValidator.Canonical(fp);
             }
         }
         config.Save(cfg);

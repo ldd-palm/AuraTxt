@@ -58,8 +58,14 @@ public class ModelDetailPage(string providerId, int modelIndex) : PageBase
         switch (key)
         {
             case "1":
-                var nm = app.Renderer.Ask("New model ID", m.TargetModel);
-                if (!string.IsNullOrWhiteSpace(nm)) { m.TargetModel = nm; app.MarkDirty(); app.Renderer.SetNotice($"Model ID → {nm}"); }
+                var nm = app.Renderer.Ask("New model ID", m.TargetModel).Trim();
+                if (string.IsNullOrEmpty(nm) || nm == m.TargetModel) break;
+                if (app.Cfg.Models[providerId].Models.Any(x => x.TargetModel == nm))
+                { app.Renderer.SetNotice($"'{nm}' already exists in this provider.", NoticeKind.Error); break; }
+                // Repoints the actions that used the old ID, so none are left dangling.
+                var moved = app.Cfg.RenameModel(providerId, m.TargetModel, nm);
+                app.MarkDirty();
+                app.Renderer.SetNotice(moved > 0 ? $"Model ID → {nm} ({moved} action(s) updated)" : $"Model ID → {nm}");
                 break;
             case "2":
                 var na = app.Renderer.Ask("New alias", m.Alias);
@@ -77,8 +83,7 @@ public class ModelDetailPage(string providerId, int modelIndex) : PageBase
             case "4":
                 if (m.Enabled)
                 {
-                    var modelRef = $"{providerId}/{m.TargetModel}";
-                    var bound    = app.Cfg.Actions.Where(a => a.ModelId == modelRef).ToList();
+                    var bound = app.Cfg.ActionsUsingModel(providerId, m.TargetModel);
                     if (bound.Any())
                     { app.Renderer.SetNotice($"'{m.TargetModel}' used by {bound.Count} action(s). Update those first.", NoticeKind.Error); break; }
                 }

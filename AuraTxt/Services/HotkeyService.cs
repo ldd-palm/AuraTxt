@@ -79,28 +79,10 @@ public class HotkeyService
         var text = await ClipboardService.GetSelectedTextAsync(50);
         if (string.IsNullOrWhiteSpace(text)) return;
 
-        // System actions (speech/copy) don't have a ModelId — handle inline.
+        // System actions (copy/speech/google) don't have a ModelId — same runner as the menu.
         if (string.IsNullOrEmpty(action.ModelId))
         {
-            AppState.MarkActionTaken();
-            switch (action.Id)
-            {
-                case "speech":
-                    SpeechService.Speak(text, cfg.Settings.SpeechVoice);
-                    break;
-                case "copy":
-                    System.Windows.Clipboard.SetText(text);
-                    break;
-                case "google":
-                    try
-                    {
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                            "https://www.google.com/search?q=" + Uri.EscapeDataString(text))
-                            { UseShellExecute = true });
-                    }
-                    catch { }
-                    break;
-            }
+            SystemActions.Run(action.Id, text, cfg.Settings);
             return;
         }
 

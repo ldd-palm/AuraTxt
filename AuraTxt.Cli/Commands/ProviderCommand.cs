@@ -120,8 +120,7 @@ public class ProviderCommand(ConfigService config)
         if (!cfg.Models.TryGetValue(id, out var p)) return Err($"Provider '{id}' not found", 2);
         if (p.Models.FirstOrDefault(m => m.TargetModel == tm) is null)
             return Err($"Model '{tm}' not found in provider '{id}'", 2);
-        var modelRef = $"{id}/{tm}";
-        var bound = cfg.Actions.Where(a => a.ModelId == modelRef).ToList();
+        var bound = cfg.ActionsUsingModel(id, tm);
         if (bound.Count > 0)
         {
             Console.Error.WriteLine($"Model '{tm}' is used by {bound.Count} action(s):");
@@ -146,7 +145,19 @@ public class ProviderCommand(ConfigService config)
         if (entry is null) return Err($"Model '{tm}' not found in provider '{id}'", 2);
         if (opts.TryGetValue("alias",   out var al)) entry.Alias     = al;
         if (opts.TryGetValue("profile", out var pf)) entry.ProfileId = pf;
-        if (opts.TryGetValue("enabled", out var en)) entry.Enabled   = en == "true";
+        if (opts.TryGetValue("enabled", out var en))
+        {
+            var enable = en == "true";
+            // Same rule as the TUI: a model an action still uses can't be disabled.
+            var bound = enable ? [] : cfg.ActionsUsingModel(id, tm);
+            if (bound.Count > 0)
+            {
+                Console.Error.WriteLine($"Model '{tm}' is used by {bound.Count} action(s), update those first:");
+                bound.ForEach(a => Console.Error.WriteLine($"  - {a.Name} ({a.Id})"));
+                return 2;
+            }
+            entry.Enabled = enable;
+        }
         config.Save(cfg);
         Console.WriteLine($"✓ Model '{tm}' in '{id}' updated");
         return 0;

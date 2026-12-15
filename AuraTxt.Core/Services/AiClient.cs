@@ -64,7 +64,7 @@ public class AiClient
         ProviderConfig provider, ModelEntry model, ActionItem action,
         string selectedText, string userInput, string? promptOverride = null)
     {
-        var adapterType = NormaliseAdapterType(provider.AdapterType);
+        var adapterType = AdapterRegistry.Normalise(provider.AdapterType);
         var profile = ProfileService.Resolve(model, adapterType);
 
         // promptOverride lets a window run a one-off edited prompt (ResultWindow/
@@ -123,12 +123,6 @@ public class AiClient
         ClosingDataTag.Replace(text, "＜$1");
 
     // ── Private helpers ────────────────────────────────────────────────────
-
-    private static string NormaliseAdapterType(string t) => t.ToLowerInvariant() switch
-    {
-        "gemini_native" or "gemini" => "gemini_native",
-        _                           => "openai_compatible"
-    };
 
     private static string ApplyStrip(string text, List<string> patterns)
     {

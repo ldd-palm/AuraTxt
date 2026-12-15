@@ -256,7 +256,7 @@ ActionProcessed LastProcessedText=T   SelectionActioned=true
 
 三个转换分别对应 `AppState.MarkDeselected()`、`AppState.MarkNewSelection(text)`、`AppState.MarkActionTaken()`——仅有的三个允许写这两个字段的入口，把转换规则收敛到一处。
 
-- 触发动作前（HotkeyService.ShowResultFor 与热键 FireActionAsync）调用 `MarkActionTaken()`。
+- 触发动作前（HotkeyService.ShowResultFor 与热键 FireActionAsync）调用 `MarkActionTaken()`。系统动作（copy/speech/google，无 ModelId）无论从菜单还是热键触发，都走同一个 `AuraTxt.Services.SystemActions.Run`，它负责 `MarkActionTaken()`、带重试的剪贴板写入与错误日志；关菜单仍由菜单自己做（R05——曾经菜单与热键各写一份 switch，菜单不进 ActionProcessed、热键 Copy 用不重试的 `Clipboard.SetText`）。
 - **平点击**（位移<5px）时：
   - `SelectionActioned=false`（用户没执行动作就点掉了菜单）→ **立即** `MarkDeselected()`，同文本可立刻重新触发。
   - `SelectionActioned=true`（动作已执行，"静音盾"）→ 异步 `GetSelectedTextAsync(50)` 探测：选区已空 → `MarkDeselected()` 回 Idle；仍有选区 → 保持静音。
@@ -660,8 +660,8 @@ LogService：静态类，`Enabled`+`LogPath` 控制；`Info/Error/Raw` 三个方
 - **ThemeService**（Core）：`{exe}/themes/*.json`；`EnsureScaffold` 播种 light.json/dark.json（不覆盖）；`LoadTheme(id)` 读 JSON（坏文件→空主题），用内置调色板**补全缺失 key**——fallback 基底由 `ThemeFile.BaseTheme`（"light"/"dark"）声明，缺省按 id 是否为 "dark"。`ListThemes()` 扫描目录返回元数据。
 - **ThemeFile**：`Name/Description/BaseTheme/Colors(Dictionary<string,string>)`。约 34 个语义令牌：SurfaceFill、SurfaceStroke、SurfaceElevated、TitleBarFill、TextPrimary/Secondary/Tertiary、BtnFill(+Hover/Pressed/Stroke)、Accent(+Hover)、InputFill/Stroke、Divider、CloseBtn、CopyBtn、SendBtn、MenuBtnFill(+Hover)、IconBtnFill(+Hover/Stroke)、UserInputFill/Stroke、CmbFill/Stroke/Highlight/HighlightText、MenuSurfaceFill、PickerBgFill/FgFill、ShadowOpacity（数值）。**[关键]** 深色主题中 MenuSurfaceFill/PickerBg/Fg 仍保持浅色（菜单图标是黑色 SVG）。
 - **App.ApplyTheme(id)**：LoadTheme → 构建 ResourceDictionary（`#` 开头解析为 SolidColorBrush，否则 InvariantCulture 解析 double）→ 替换 MergedDictionaries 首位（首位且 Source 为 null 视为旧主题字典）。XAML 全部用 `DynamicResource` 引用令牌（支持热切换）。
-- **HotkeyValidator**（Core）：格式校验（修饰符 ∈ {Ctrl,Alt,Shift,Win}，键 ∈ A-Z/0-9/F1-12/方向/编辑键等白名单）→ `SystemKeys.Reserved` 检查（**必须含 Ctrl+C/X/V/Z/A** [关键]——copy action 配 Ctrl+C 热键曾导致系统级拦截、划词功能整体失效）→ 与现有 action 冲突检查（可排除自身 id）。`IsValidFormat`/`Validate` 带两个可选参数供非 action-热键的调用方复用这套校验：`requireModifier`（默认 true；action 热键必须带修饰符，因为走 `RegisterHotKey`——false 允许裸键，`GlobalHookService` 的双击强制弹出用这个）、`allowedModifiers`（默认全部四个；传 `HotkeyValidator.CtrlAltShiftOnly` 排除 `Win`，同上用途——见 §5.2）。
-- **HotkeyCapture**（CLI，`AuraTxt.Cli.HotkeyCapture.Capture`）：交互式输入循环（`Console.ReadKey(intercept:true)` 逐字符回显，非 raw-keystroke 捕获），内部调用上面的 `HotkeyValidator.Validate` 并原样转发 `requireModifier`/`allowedModifiers`。空输入→`""`（视为清空，不是"保持原值"）；Esc→`null`（取消）。`ActionDetailPage.EditHotkey` 与 `GeneralSettingsPage`（force-popup key）调的是同一个方法。
+- **HotkeyValidator**（Core）：格式校验（修饰符 ∈ {Ctrl,Alt,Shift,Win}，键 ∈ A-Z/0-9/F1-12/方向/编辑键等白名单）→ `SystemKeys.Reserved` 检查（**必须含 Ctrl+C/X/V/Z/A** [关键]——copy action 配 Ctrl+C 热键曾导致系统级拦截、划词功能整体失效）→ 冲突检查（可排除自身 id）。**[关键] 保留键与冲突都比较 `HotkeyValidator.Canonical` 规范形**（分段去空白、修饰键去重并按 Ctrl/Alt/Shift/Win 排序、大小写规范化）——否则 `Alt+Ctrl+T` 与已有 `Ctrl+Alt+T` 不算冲突、`Win + L` 漏过保留键检查（R09）。CLI/TUI 存盘也存规范形。冲突检查**双向**覆盖设置里的热键：可选参数 `others` 传 `HotkeyValidator.SettingsHotkeys(settings, except)`（剪贴板历史热键、双击强制弹出键，`except` 排除正在编辑的那一项）——改 action 热键时不能占用这两个，改这两个时也不能占用 action 的。`IsValidFormat`/`Validate` 带两个可选参数供非 action-热键的调用方复用这套校验：`requireModifier`（默认 true；action 热键必须带修饰符，因为走 `RegisterHotKey`——false 允许裸键，`GlobalHookService` 的双击强制弹出用这个）、`allowedModifiers`（默认全部四个；传 `HotkeyValidator.CtrlAltShiftOnly` 排除 `Win`，同上用途——见 §5.2）。
+- **HotkeyCapture**（CLI，`AuraTxt.Cli.HotkeyCapture.Capture`）：交互式输入循环（`Console.ReadKey(intercept:true)` 逐字符回显，非 raw-keystroke 捕获），输入先经 `HotkeyValidator.Canonical` 规范化，再调用上面的 `HotkeyValidator.Validate` 并原样转发 `requireModifier`/`allowedModifiers`/`others`。空输入→`""`（视为清空，不是"保持原值"）；Esc→`null`（取消）。`ActionDetailPage.EditHotkey` 与 `GeneralSettingsPage`（force-popup key）调的是同一个方法。
 
 ## 11. auracfg CLI
 

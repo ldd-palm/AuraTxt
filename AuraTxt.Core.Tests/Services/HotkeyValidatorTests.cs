@@ -58,4 +58,42 @@ public class HotkeyValidatorTests
         var (result, _) = _v.Validate("Alt+Q", _none);
         Assert.Equal(HotkeyValidationResult.Valid, result);
     }
+
+    [Theory]
+    [InlineData("alt+ctrl+t",       "Ctrl+Alt+T")]
+    [InlineData(" Win + l ",        "Win+L")]
+    [InlineData("shift+CTRL+f12",   "Ctrl+Shift+F12")]
+    [InlineData("Ctrl+Ctrl+`",      "Ctrl+`")]
+    [InlineData("pageup+ctrl",      "Ctrl+PageUp")]
+    public void Canonical_OrdersModifiersAndFixesCase(string input, string expected) =>
+        Assert.Equal(expected, HotkeyValidator.Canonical(input));
+
+    [Fact]
+    public void Validate_ModifierOrderDoesNotHideAConflict()
+    {
+        var existing = new List<ActionItem> { new() { Id = "a", Name = "A", Hotkey = "Ctrl+Alt+T" } };
+        var (result, name) = _v.Validate("Alt+Ctrl+T", existing);
+        Assert.Equal(HotkeyValidationResult.Conflict, result);
+        Assert.Equal("A", name);
+    }
+
+    [Fact]
+    public void Validate_SpacesDoNotHideAReservedKey()
+    {
+        var (result, _) = _v.Validate("Win + L", _none);
+        Assert.Equal(HotkeyValidationResult.SystemReserved, result);
+    }
+
+    [Fact]
+    public void Validate_ChecksSettingsHotkeysToo()
+    {
+        var s = new AppSettings { ClipboardHistoryHotkey = "Ctrl+`", ForcePopupDoubleTapKey = "Ctrl+F1" };
+        var (r1, n1) = _v.Validate("ctrl+`", _none, others: HotkeyValidator.SettingsHotkeys(s));
+        Assert.Equal(HotkeyValidationResult.Conflict, r1);
+        Assert.Equal(HotkeyValidator.ClipboardHistoryName, n1);
+        // editing the clipboard-history hotkey itself: leave it out of the check
+        var (r2, _) = _v.Validate("Ctrl+`", _none,
+            others: HotkeyValidator.SettingsHotkeys(s, except: HotkeyValidator.ClipboardHistoryName));
+        Assert.Equal(HotkeyValidationResult.Valid, r2);
+    }
 }

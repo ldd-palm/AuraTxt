@@ -44,23 +44,60 @@ public class HotkeyValidator
             && Keys.Contains(key);
     }
 
+    /// `others`: non-action hotkeys that also claim a combo (see SettingsHotkeys), so an
+    /// action can't take the clipboard-history hotkey and vice versa.
     public (HotkeyValidationResult result, string? conflictName) Validate(
         string hotkey, IEnumerable<ActionItem> existing, string? excludeId = null,
-        bool requireModifier = true, IReadOnlySet<string>? allowedModifiers = null)
+        bool requireModifier = true, IReadOnlySet<string>? allowedModifiers = null,
+        IEnumerable<(string Name, string Hotkey)>? others = null)
     {
         if (!IsValidFormat(hotkey, requireModifier, allowedModifiers))
             return (HotkeyValidationResult.InvalidFormat, null);
 
-        if (SystemKeys.Reserved.Contains(hotkey))
+        // Compare canonical forms: "Alt+Ctrl+T" is the same combo as "Ctrl+Alt+T", and
+        // "Win + L" is still Win+L.
+        var canon = Canonical(hotkey);
+        if (ReservedCanonical.Contains(canon))
             return (HotkeyValidationResult.SystemReserved, null);
 
-        var conflict = existing
+        var claimed = existing
             .Where(a => a.Id != excludeId)
-            .FirstOrDefault(a =>
-                string.Equals(a.Hotkey, hotkey, StringComparison.OrdinalIgnoreCase));
+            .Select(a => (a.Name, a.Hotkey))
+            .Concat(others ?? []);
+        foreach (var (name, hk) in claimed)
+            if (!string.IsNullOrWhiteSpace(hk) && string.Equals(Canonical(hk), canon, StringComparison.OrdinalIgnoreCase))
+                return (HotkeyValidationResult.Conflict, name);
 
-        return conflict is null
-            ? (HotkeyValidationResult.Valid, null)
-            : (HotkeyValidationResult.Conflict, conflict.Name);
+        return (HotkeyValidationResult.Valid, null);
     }
+
+    public const string ClipboardHistoryName = "Clipboard history";
+    public const string ForcePopupName       = "Force popup";
+
+    /// The hotkeys Settings owns, as (name, combo) for Validate's `others`. `except` leaves
+    /// out the one being edited.
+    public static IEnumerable<(string Name, string Hotkey)> SettingsHotkeys(AppSettings s, string? except = null)
+    {
+        if (except != ClipboardHistoryName && !string.IsNullOrWhiteSpace(s.ClipboardHistoryHotkey))
+            yield return (ClipboardHistoryName, s.ClipboardHistoryHotkey);
+        if (except != ForcePopupName && !string.IsNullOrWhiteSpace(s.ForcePopupDoubleTapKey))
+            yield return (ForcePopupName, s.ForcePopupDoubleTapKey);
+    }
+
+    private static readonly string[] ModifierOrder = ["Ctrl", "Alt", "Shift", "Win"];
+
+    /// Canonical spelling of a combo: segments trimmed, modifiers de-duplicated and ordered
+    /// Ctrl, Alt, Shift, Win, each part in its canonical case ("alt+ctrl+t" → "Ctrl+Alt+T").
+    /// Unknown parts are kept as typed, so an invalid combo stays recognisably invalid.
+    public static string Canonical(string hotkey)
+    {
+        var parts = hotkey.Split('+').Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
+        var mods  = ModifierOrder.Where(m => parts.Contains(m, StringComparer.OrdinalIgnoreCase));
+        var rest  = parts.Where(p => !Modifiers.Contains(p))
+                         .Select(p => Keys.TryGetValue(p, out var k) ? k : p);
+        return string.Join("+", mods.Concat(rest));
+    }
+
+    private static readonly HashSet<string> ReservedCanonical =
+        new(SystemKeys.Reserved.Select(Canonical), StringComparer.OrdinalIgnoreCase);
 }

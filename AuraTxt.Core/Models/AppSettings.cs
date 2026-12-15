@@ -3,6 +3,8 @@ namespace AuraTxt.Core.Models;
 public class AppSettings
 {
     public int FontSize { get; set; } = 14;
+    /// Shared by the TUI and `auracfg settings --set --font-size` (WPF uses the value as-is).
+    public static bool IsValidFontSize(int size) => size > 0;
     public double ResultWindowOpacity { get; set; } = 0.95;
     public int MenuTriggerDelayMs { get; set; } = 100;
 

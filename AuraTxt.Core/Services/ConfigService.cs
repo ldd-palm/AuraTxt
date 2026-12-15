@@ -30,8 +30,14 @@ public class ConfigService
     /// Last loaded settings — used by AiClient for TargetLanguage and SystemPrompt.
     public static AppSettings? DefaultSettings { get; private set; }
 
+    /// Invalid stored values the last Load() had to replace to keep running (e.g. an unknown
+    /// ThinkingMode → "disable"). The file on disk still has the bad value; `auracfg doctor`
+    /// reports these, since by the time it sees the ConfigRoot they've already been fixed.
+    public IReadOnlyList<string> LoadFixes { get; private set; } = [];
+
     public ConfigRoot Load()
     {
+        LoadFixes = [];
         if (!File.Exists(_path))
             return CreateDefault();
 
@@ -54,7 +60,7 @@ public class ConfigService
                 }
                 var cfg = JsonSerializer.Deserialize<ConfigRoot>(json, JsonOpts) ?? CreateDefault();
 
-                NormaliseThinkingModes(cfg);
+                LoadFixes = NormaliseThinkingModes(cfg);
                 EnsureSystemAction(cfg, "copy",   "Copy",   "clipboard-copy", "");
                 EnsureSystemAction(cfg, "speech", "Speech", "speech",         "Ctrl+E");
                 EnsureSystemAction(cfg, "google", "Google", "search",         "");
@@ -148,16 +154,20 @@ public class ConfigService
         cfg.Settings.SystemPrompt = PromptService.ToRelativeIfInsideBase(cfg.Settings.SystemPrompt);
     }
 
-    private static void NormaliseThinkingModes(ConfigRoot cfg)
+    private static List<string> NormaliseThinkingModes(ConfigRoot cfg)
     {
+        var fixes = new List<string>();
         foreach (var action in cfg.Actions)
         {
             if (action.ThinkingMode is not ("disable" or "enable_high"))
             {
-                LogService.Error($"Invalid ThinkingMode '{action.ThinkingMode}' on action '{action.Id}'; defaulting to 'disable'");
+                var msg = $"Action \"{action.Id}\": invalid ThinkingMode \"{action.ThinkingMode}\" (running as \"disable\")";
+                LogService.Error(msg);
+                fixes.Add(msg);
                 action.ThinkingMode = "disable";
             }
         }
+        return fixes;
     }
 
     private ConfigRoot CreateDefault()

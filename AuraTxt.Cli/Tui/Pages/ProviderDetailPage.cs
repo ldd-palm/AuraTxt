@@ -120,8 +120,7 @@ public class ProviderDetailPage(string providerId) : PageBase
     private void DeleteModel(AuraTxt.Core.Models.ProviderConfig p, AuraTxt.Core.Models.ModelEntry model, TuiApp app)
     {
         if (!app.Renderer.Confirm($"Delete model '{model.TargetModel}'?", defaultYes: false)) return;
-        var modelRef = $"{providerId}/{model.TargetModel}";
-        var bound    = app.Cfg.Actions.Where(a => a.ModelId == modelRef).ToList();
+        var bound = app.Cfg.ActionsUsingModel(providerId, model.TargetModel);
         if (bound.Any())
         { app.Renderer.SetNotice($"'{model.TargetModel}' is used by {bound.Count} action(s). Update those first.", NoticeKind.Error); return; }
         p.Models.Remove(model);

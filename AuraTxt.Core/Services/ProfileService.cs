@@ -1,6 +1,7 @@
 // AuraTxt.Core/Services/ProfileService.cs
 using System.Reflection;
 using System.Text.Json;
+using AuraTxt.Core.Adapters;
 using AuraTxt.Core.Models;
 using AuraTxt.Core.Util;
 
@@ -121,12 +122,8 @@ public static class ProfileService
 
     public static ProfileFile Resolve(ModelEntry entry, string adapterType)
     {
-        // Normalise aliases so callers don't need to pre-process
-        adapterType = adapterType.ToLowerInvariant() switch
-        {
-            "gemini" or "gemini_native" => "gemini_native",
-            _                           => "openai_compatible"
-        };
+        // Normalise aliases so callers don't need to pre-process; unknown types throw.
+        adapterType = AdapterRegistry.Normalise(adapterType);
 
         List<ProfileFile> profiles;
         lock (_lock) { profiles = _cache; }
@@ -164,11 +161,16 @@ public static class ProfileService
 
     // ── Helpers ────────────────────────────────────────────────────────────
 
+    /// Parses profile JSON exactly as the loader does (comments allowed, case-insensitive),
+    /// so `auracfg profile --validate` accepts what the app will load. Throws JsonException.
+    public static ProfileFile? Deserialize(string json) =>
+        JsonSerializer.Deserialize<ProfileFile>(json, JsonOpts);
+
     private static ProfileFile? ParseProfile(string json, string? fallbackId)
     {
         try
         {
-            var p = JsonSerializer.Deserialize<ProfileFile>(json, JsonOpts);
+            var p = Deserialize(json);
             if (p is null) return null;
             if (string.IsNullOrEmpty(p.Id) && fallbackId is not null) p.Id = fallbackId;
             return p;

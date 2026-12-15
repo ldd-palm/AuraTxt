@@ -289,36 +289,8 @@ public partial class ActionMenuWindow : Window
 
     private void ExecuteSystemAction(string id)
     {
-        switch (id)
-        {
-            case "copy":
-                // Clipboard.SetText can throw (CLIPBRD_E_CANT_OPEN — another process has
-                // it open, e.g. a clipboard manager or the source app's own post-copy
-                // handling) and a single attempt isn't enough; route through the same
-                // retrying helper ResultWindow's Copy button uses instead of a bare
-                // try-once Clipboard.SetText here.
-                _ = CopyAsync();
-                break;
-            case "speech":
-                SpeechService.Speak(_selectedText, _cfg.Settings.SpeechVoice);
-                break;
-            case "google":
-                try
-                {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                        "https://www.google.com/search?q=" + Uri.EscapeDataString(_selectedText))
-                        { UseShellExecute = true });
-                }
-                catch (Exception ex) { LogService.Error("Google search failed", ex); }
-                break;
-        }
+        SystemActions.Run(id, _selectedText, _cfg.Settings);
         SafeClose();
-    }
-
-    private async Task CopyAsync()
-    {
-        if (!await ClipboardService.TrySetTextAsync(_selectedText))
-            LogService.Error("Copy action failed: clipboard write did not succeed after retries");
     }
 
     private static Button MakeEmojiButton(string emoji, string tooltip, Action onClick)

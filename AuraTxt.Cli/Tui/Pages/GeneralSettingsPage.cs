@@ -78,7 +78,7 @@ public class GeneralSettingsPage : PageBase
         {
             case "1":
                 var fs = app.Renderer.Ask("Font size", s.FontSize.ToString());
-                if (int.TryParse(fs, out var fv) && fv > 0) { s.FontSize = fv; app.MarkDirty(); app.Renderer.SetNotice($"Font size → {fv}"); }
+                if (int.TryParse(fs, out var fv) && AppSettings.IsValidFontSize(fv)) { s.FontSize = fv; app.MarkDirty(); app.Renderer.SetNotice($"Font size → {fv}"); }
                 break;
             case "2":
                 var op = app.Renderer.Ask("Opacity (0.1–1.0)", s.ResultWindowOpacity.ToString("F2"));
@@ -141,7 +141,8 @@ public class GeneralSettingsPage : PageBase
                 // gesture detected off the raw keyboard hook, not a RegisterHotKey
                 // registration: it can be a bare key like "F1", but can't track "Win" held
                 // (see GlobalHookService.LoadForcePopupCombo).
-                var fk = HotkeyCapture.Capture(app.Cfg.Actions, requireModifier: false, allowedModifiers: HotkeyValidator.CtrlAltShiftOnly);
+                var fk = HotkeyCapture.Capture(app.Cfg.Actions, requireModifier: false, allowedModifiers: HotkeyValidator.CtrlAltShiftOnly,
+                    others: HotkeyValidator.SettingsHotkeys(s, except: HotkeyValidator.ForcePopupName));
                 if (fk is null) break; // Esc — leave unchanged
                 s.ForcePopupDoubleTapKey = fk;
                 app.MarkDirty();
@@ -158,7 +159,8 @@ public class GeneralSettingsPage : PageBase
             case "H":
                 // Registered via RegisterHotKey like action hotkeys, so same rules (modifier
                 // required) and must not collide with one of them.
-                var hk = HotkeyCapture.Capture(app.Cfg.Actions);
+                var hk = HotkeyCapture.Capture(app.Cfg.Actions,
+                    others: HotkeyValidator.SettingsHotkeys(s, except: HotkeyValidator.ClipboardHistoryName));
                 if (hk is null) break; // Esc — leave unchanged
                 s.ClipboardHistoryHotkey = hk;
                 app.MarkDirty();

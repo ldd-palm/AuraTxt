@@ -19,6 +19,25 @@ public class ConfigRoot
         return m is null ? null : (p, m);
     }
 
+    /// Actions whose ModelId points at providerId/targetModel. The one "is this model in use?"
+    /// rule for disable/delete, shared by the TUI and the batch commands.
+    public List<ActionItem> ActionsUsingModel(string providerId, string targetModel)
+    {
+        var modelRef = $"{providerId}/{targetModel}";
+        return Actions.Where(a => a.ModelId == modelRef).ToList();
+    }
+
+    /// Renames a model's TargetModel and repoints every action that used the old name, so a
+    /// rename can't leave dangling refs. Returns how many actions were updated.
+    public int RenameModel(string providerId, string oldTarget, string newTarget)
+    {
+        var entry = Models[providerId].Models.First(m => m.TargetModel == oldTarget);
+        var users = ActionsUsingModel(providerId, oldTarget);
+        entry.TargetModel = newTarget;
+        foreach (var a in users) a.ModelId = $"{providerId}/{newTarget}";
+        return users.Count;
+    }
+
     /// Returns all model refs with alias-only labels for WPF ComboBox.
     /// Order: user providers alphabetically, then built-in models.
     public IEnumerable<(string Ref, string Label)> AllModelAliases()

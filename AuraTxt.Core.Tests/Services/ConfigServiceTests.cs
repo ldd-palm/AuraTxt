@@ -28,6 +28,25 @@ public class ConfigServiceTests : IDisposable
     }
 
     [Fact]
+    public void Load_ReportsTheThinkingModesItHadToFix()
+    {
+        var cfg = _svc.Load();
+        cfg.Actions.Add(new ActionItem { Id = "x", ThinkingMode = "invalid-mode" });
+        _svc.Save(cfg);
+
+        var reloaded = _svc.Load();
+
+        Assert.Equal("disable", reloaded.Actions.Single(a => a.Id == "x").ThinkingMode); // runtime still safe
+        var fix = Assert.Single(_svc.LoadFixes);
+        Assert.Contains("invalid-mode", fix);
+        Assert.Contains("\"x\"", fix);
+
+        _svc.Save(reloaded);
+        _svc.Load();
+        Assert.Empty(_svc.LoadFixes); // nothing left to fix
+    }
+
+    [Fact]
     public void Load_InjectsTerminalBuiltin_ForExistingConfigMissingIt()
     {
         // Simulate an old config.json saved before the Terminal built-in existed.
