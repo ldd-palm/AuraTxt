@@ -12,7 +12,6 @@ namespace AuraTxt.Services;
 public class GlobalHookService
 {
     private readonly ConfigService _config;
-    private readonly HotkeyService _hotkeys;
     private IKeyboardMouseEvents? _hook;
 
     /// Physical pixel position where the left button was pressed. Used to tell a
@@ -125,10 +124,9 @@ public class GlobalHookService
         (combo.Alt   && code is Keys.Menu       or Keys.LMenu       or Keys.RMenu)       ||
         (combo.Shift && code is Keys.ShiftKey   or Keys.LShiftKey   or Keys.RShiftKey);
 
-    public GlobalHookService(ConfigService config, HotkeyService hotkeys)
+    public GlobalHookService(ConfigService config)
     {
-        _config  = config;
-        _hotkeys = hotkeys;
+        _config = config;
     }
 
     public void Start()
@@ -139,9 +137,9 @@ public class GlobalHookService
         _hook.KeyPress         += OnKeyPress;
         _hook.KeyDown          += OnKeyDown;
         _hook.KeyUp            += OnKeyUp;
-        var cfg = _config.Load();
-        _hotkeys.RegisterAll(cfg);
-        LoadForcePopupCombo(cfg);
+        // Hotkeys are App's job (App.ApplyHotkeys), not the hook's: re-installing the hook
+        // after sleep/resume must not re-register hotkeys the user paused.
+        LoadForcePopupCombo(_config.Load());
     }
 
     public void Stop()
