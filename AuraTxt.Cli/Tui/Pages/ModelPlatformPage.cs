@@ -15,7 +15,7 @@ public class ModelPlatformPage : PageBase
                 .OrderBy(kv => kv.Key)
                 .ToList();
 
-            var items = BuildItems(providers, app);
+            var items = BuildItems(providers);
             var (cursor, sel) = BuildCursorState(items);
             app.Renderer.DrawFrame(app.GetBreadcrumb(), items, cursor,
                 "↑↓ Navigate  │  [Enter] Select  │  [A] Add  │  [D] Delete  │  [S] Save  │  [Esc] Back");
@@ -60,7 +60,7 @@ public class ModelPlatformPage : PageBase
     }
 
     private static IReadOnlyList<MenuItem> BuildItems(
-        List<KeyValuePair<string, AuraTxt.Core.Models.ProviderConfig>> providers, TuiApp app)
+        List<KeyValuePair<string, AuraTxt.Core.Models.ProviderConfig>> providers)
     {
         var list = new List<MenuItem>();
         for (int i = 0; i < providers.Count; i++)

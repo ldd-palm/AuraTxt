@@ -54,7 +54,7 @@ public partial class InteractiveWindow : Window
 
         var items = cfg.AllEnabledModelRefs()
             .Where(r => !r.Ref.StartsWith("default/"))
-            .Select(r => new ModelPickerItem(r.Ref, r.Label, false))
+            .Select(r => new ModelPickerItem(r.Ref, r.Label))
             .ToList();
         ModelPicker.ItemsSource       = items;
         ModelPicker.SelectedValuePath = "Id";
@@ -224,5 +224,5 @@ public partial class InteractiveWindow : Window
         }
     }
 
-    private record ModelPickerItem(string Id, string Label, bool IsBuiltIn);
+    private record ModelPickerItem(string Id, string Label);
 }
