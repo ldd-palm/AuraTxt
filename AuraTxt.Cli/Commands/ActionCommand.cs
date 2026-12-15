@@ -71,8 +71,16 @@ public class ActionCommand(ConfigService config)
             Order         = order
         };
 
-        if (idx >= 0) cfg.Actions[idx] = item;
-        else          cfg.Actions.Add(item);
+        if (idx >= 0)
+        {
+            // --set replaces the action, but must not reset what no CLI flag can set:
+            // a system action would otherwise lose IsSystem (becoming deletable) and any
+            // action its ThinkingMode.
+            item.IsSystem     = cfg.Actions[idx].IsSystem;
+            item.ThinkingMode = cfg.Actions[idx].ThinkingMode;
+            cfg.Actions[idx]  = item;
+        }
+        else cfg.Actions.Add(item);
         config.Save(cfg);
         Console.WriteLine($"✓ Action '{id}' saved");
         DownloadIconIfNeeded(item.Icon);
