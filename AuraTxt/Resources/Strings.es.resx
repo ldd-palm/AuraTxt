@@ -40,6 +40,7 @@
   <data name="PromptEdit_SaveButton" xml:space="preserve"><value>Guardar</value></data>
   <data name="PromptEdit_SaveConfirmFormat" xml:space="preserve"><value>Guardar sobrescribirá permanentemente {0}. ¿Continuar?</value></data>
   <data name="PromptEdit_SaveFailedFormat" xml:space="preserve"><value>Error al guardar: {0}</value></data>
+  <data name="PromptEdit_Saved" xml:space="preserve"><value>Prompt guardado</value></data>
   <data name="PromptEdit_InlineNoFile" xml:space="preserve"><value>(prompt en línea — sin archivo)</value></data>
   <data name="ClipHistory_HistoryTab" xml:space="preserve"><value>Historial</value></data>
   <data name="Common_OK" xml:space="preserve"><value>Aceptar</value></data>

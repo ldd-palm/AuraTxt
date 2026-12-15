@@ -8,6 +8,9 @@ public partial class PromptEditDialog : Window
 {
     public string Result { get; private set; } = "";
 
+    /// True when the dialog closed via Save (the file was written), not Generate.
+    public bool Saved { get; private set; }
+
     // The action's stored prompt reference (e.g. "prompts/local-mt.md" or inline text).
     // Only a file reference can be shown as a path and overwritten by Save.
     private readonly string? _promptRef;
@@ -67,6 +70,18 @@ public partial class PromptEditDialog : Window
             return;
         }
         Result = PromptBox.Text;
+        Saved  = true;
         DialogResult = true;
+    }
+
+    /// After a Save, shows "✓ Prompt saved" in the owning window's title for ~1.5 s — the
+    /// dialog closes straight into regenerating, so without this there's no sign it worked.
+    public static async Task FlashSavedAsync(System.Windows.Controls.TextBlock titleLabel)
+    {
+        var original = titleLabel.Text;
+        var flash    = "✓ " + Strings.PromptEdit_Saved;
+        titleLabel.Text = flash;
+        await Task.Delay(1500);
+        if (titleLabel.Text == flash) titleLabel.Text = original;
     }
 }
