@@ -386,6 +386,26 @@ public static class ClipboardService
             System.Windows.Clipboard.SetDataObject(obj, true);
         })), "History paste");
 
+    /// Brings `hwnd` to the foreground and confirms it is still there 150ms later. Every
+    /// path that injects keys into another window must pass this first: if the switch is
+    /// denied (foreground lock) or the user switches away meanwhile, the keys would land in
+    /// whatever window has focus instead.
+    internal static async Task<bool> TryFocusWindowAsync(IntPtr hwnd, string what)
+    {
+        if (!SetForegroundWindow(hwnd))
+        {
+            LogService.Error($"{what}: SetForegroundWindow denied for {hwnd}");
+            return false;
+        }
+        await Task.Delay(150);
+        if (GetForegroundWindow() != hwnd)
+        {
+            LogService.Error($"{what}: foreground changed away from {hwnd} before paste");
+            return false;
+        }
+        return true;
+    }
+
     /// Puts content on the clipboard (`setClipboard`), brings `hwnd` back to the foreground
     /// and sends it Ctrl+V. The write is AuraTxt's own, so it's kept out of the history.
     private static async Task PasteIntoWindowAsync(IntPtr hwnd, Func<Task<bool>> setClipboard, string what)
@@ -395,18 +415,7 @@ public static class ClipboardService
         try
         {
             if (!await setClipboard()) return; // couldn't set clipboard — don't paste stale content
-
-            if (!SetForegroundWindow(hwnd))
-            {
-                LogService.Error($"{what}: SetForegroundWindow denied for {hwnd}");
-                return; // foreground-lock denied it — firing Ctrl+V now would hit whatever window has focus instead
-            }
-            await Task.Delay(150);
-            if (GetForegroundWindow() != hwnd)
-            {
-                LogService.Error($"{what}: foreground changed away from {hwnd} before paste");
-                return;
-            }
+            if (!await TryFocusWindowAsync(hwnd, what)) return;
             keybd_event(VK_CONTROL, 0, 0,              AuraExtraInfo);
             keybd_event(0x56,       0, 0,              AuraExtraInfo);  // V
             keybd_event(0x56,       0, KEYEVENTF_KEYUP, AuraExtraInfo);
