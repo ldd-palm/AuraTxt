@@ -256,7 +256,7 @@ ActionProcessed LastProcessedText=T   SelectionActioned=true
 
 三个转换分别对应 `AppState.MarkDeselected()`、`AppState.MarkNewSelection(text)`、`AppState.MarkActionTaken()`——仅有的三个允许写这两个字段的入口，把转换规则收敛到一处。
 
-- 触发动作前（HotkeyService.ShowResultFor 与热键 FireActionAsync）调用 `MarkActionTaken()`。
+- 触发动作前（HotkeyService.ShowResultFor 与热键 FireActionAsync）调用 `MarkActionTaken()`。系统动作（copy/speech/google，无 ModelId）无论从菜单还是热键触发，都走同一个 `AuraTxt.Services.SystemActions.Run`，它负责 `MarkActionTaken()`、带重试的剪贴板写入与错误日志；关菜单仍由菜单自己做（R05——曾经菜单与热键各写一份 switch，菜单不进 ActionProcessed、热键 Copy 用不重试的 `Clipboard.SetText`）。
 - **平点击**（位移<5px）时：
   - `SelectionActioned=false`（用户没执行动作就点掉了菜单）→ **立即** `MarkDeselected()`，同文本可立刻重新触发。
   - `SelectionActioned=true`（动作已执行，"静音盾"）→ 异步 `GetSelectedTextAsync(50)` 探测：选区已空 → `MarkDeselected()` 回 Idle；仍有选区 → 保持静音。
