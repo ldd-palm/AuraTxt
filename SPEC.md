@@ -576,6 +576,7 @@ LogService：静态类，`Enabled`+`LogPath` 控制；`Info/Error/Raw` 三个方
 - OUTPUT 段：只输出任务结果纯文本，无问候/解释/代码围栏，保留原始格式与换行。
 - System prompt 作为**独立 system role 消息**发送（不与 user prompt 拼接，提高遵循度且利于 prompt cache）。
 - `{SelectedText}` 来自外部不可信（强边界包裹）；`{UserInput}` 是用户本人输入，可信、不防注入（但与 `{SelectedText}` 一样做下面的闭合标签转义）；`{TargetLanguage}` 来自本地 `config.json` 的 `Settings.TargetLanguage`（应用配置，不是用户当次输入也不是外部文本），可信、不需要边界包裹。
+- **[关键] 占位符一次性替换**：`BuildRequest` 用一个正则对模板做**单遍**替换 `{SelectedText}`/`{UserInput}`/`{TargetLanguage}`，插入的值不会再被扫描——否则选中文本里字面的 `{UserInput}` 会被后续 `.Replace` 改写成用户输入（F02）。Terminal 命令模板（§9.6）不在此列，保持原样。
 - **[关键] 闭合标签转义**：`AiClient.BuildRequest` 替换 `{SelectedText}`/`{UserInput}` 前经 `EscapeDataTags`，把值中的 `</source_text>`、`</user_draft>`（忽略大小写、允许空白）的 `<` 换成全角 `＜`——否则选中文本里自带的闭合标签会提前结束数据边界，后面的内容变成指令。只处理这两个闭合标签，其余文本原样保留。
 
 ### 8.3 默认 action prompt 模板（template.md）

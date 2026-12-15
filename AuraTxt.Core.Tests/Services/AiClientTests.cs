@@ -186,6 +186,23 @@ public class AiClientTests
     }
 
     [Fact]
+    public void BuildRequest_PlaceholdersInsideInsertedText_StayLiteral()
+    {
+        var client = MakeClient(out _, out _);
+        var model  = new ModelEntry { TargetModel = "gpt-4o" };
+        var action = new ActionItem { ThinkingMode = "disable",
+            Prompt = "<source_text>{SelectedText}</source_text> <user_draft>{UserInput}</user_draft> {SelectedText}" };
+
+        var (req, _) = client.BuildRequest(OaiProvider(), model, action,
+            "literal {UserInput} and {TargetLanguage}", "draft {SelectedText}");
+
+        Assert.Equal(
+            "<source_text>literal {UserInput} and {TargetLanguage}</source_text> " +
+            "<user_draft>draft {SelectedText}</user_draft> literal {UserInput} and {TargetLanguage}",
+            req.UserPrompt);
+    }
+
+    [Fact]
     public void BuildRequest_EscapesClosingDataTags_InSelectedTextAndUserInput()
     {
         var client = MakeClient(out _, out _);
