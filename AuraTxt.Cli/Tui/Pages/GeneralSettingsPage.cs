@@ -78,7 +78,7 @@ public class GeneralSettingsPage : PageBase
         {
             case "1":
                 var fs = app.Renderer.Ask("Font size", s.FontSize.ToString());
-                if (int.TryParse(fs, out var fv) && fv > 0) { s.FontSize = fv; app.MarkDirty(); app.Renderer.SetNotice($"Font size → {fv}"); }
+                if (int.TryParse(fs, out var fv) && AppSettings.IsValidFontSize(fv)) { s.FontSize = fv; app.MarkDirty(); app.Renderer.SetNotice($"Font size → {fv}"); }
                 break;
             case "2":
                 var op = app.Renderer.Ask("Opacity (0.1–1.0)", s.ResultWindowOpacity.ToString("F2"));

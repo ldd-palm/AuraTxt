@@ -42,7 +42,14 @@ public class SettingsCommand(ConfigService config)
         var cfg = config.Load();
         var s   = cfg.Settings;
         if (opts.TryGetValue("font-size", out var fs) && int.TryParse(fs, out var fsi))
+        {
+            if (!AppSettings.IsValidFontSize(fsi))
+            {
+                Console.WriteLine($"✗ Invalid --font-size: {fsi} (must be greater than 0)");
+                return 1;
+            }
             s.FontSize = fsi;
+        }
         if (opts.TryGetValue("opacity",   out var op) && double.TryParse(op, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var opd))
             s.ResultWindowOpacity = Math.Clamp(opd, 0.1, 1.0);
         if (opts.TryGetValue("delay-ms",  out var dm) && int.TryParse(dm, out var dmi))

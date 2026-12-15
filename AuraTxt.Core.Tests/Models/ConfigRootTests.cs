@@ -76,4 +76,36 @@ public class ConfigRootTests
     [InlineData("acme/unknown")]
     public void ResolveModel_ReturnsNullForInvalidRefs(string modelRef)
         => Assert.Null(CfgWithDisabledModel().ResolveModel(modelRef));
+
+    [Fact]
+    public void ActionsUsingModel_FindsOnlyThatModelsActions()
+    {
+        var cfg = CfgWithDisabledModel();
+        cfg.Actions.Add(new ActionItem { Id = "a", ModelId = "acme/fast-1" });
+        cfg.Actions.Add(new ActionItem { Id = "b", ModelId = "acme/slow-1" });
+        Assert.Equal(["a"], cfg.ActionsUsingModel("acme", "fast-1").Select(a => a.Id));
+    }
+
+    [Fact]
+    public void RenameModel_UpdatesTheEntryAndEveryActionReference()
+    {
+        var cfg = CfgWithDisabledModel();
+        cfg.Actions.Add(new ActionItem { Id = "a", ModelId = "acme/fast-1" });
+        cfg.Actions.Add(new ActionItem { Id = "b", ModelId = "acme/slow-1" });
+
+        Assert.Equal(1, cfg.RenameModel("acme", "fast-1", "fast-2"));
+
+        Assert.NotNull(cfg.ResolveModel("acme/fast-2"));
+        Assert.Null(cfg.ResolveModel("acme/fast-1"));
+        Assert.Equal("acme/fast-2", cfg.Actions[0].ModelId);
+        Assert.Equal("acme/slow-1", cfg.Actions[1].ModelId);
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(18, true)]
+    [InlineData(0, false)]
+    [InlineData(-1, false)]
+    public void IsValidFontSize(int size, bool expected)
+        => Assert.Equal(expected, AppSettings.IsValidFontSize(size));
 }
