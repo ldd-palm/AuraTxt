@@ -23,6 +23,15 @@ public class ProfileServiceTests : IDisposable
     }
 
     [Fact]
+    public void Deserialize_AcceptsCommentsAndAnyCase_LikeTheLoader()
+    {
+        var json = "{\n  // a comment the loader skips\n  \"ID\": \"x\", /* inline */ \"priority\": 7\n}";
+        var p = ProfileService.Deserialize(json);
+        Assert.Equal("x", p!.Id);
+        Assert.Equal(7, p.Priority);
+    }
+
+    [Fact]
     public void Resolve_AutoMatch_DeepSeekV4()
     {
         ProfileService.EnsureScaffold();

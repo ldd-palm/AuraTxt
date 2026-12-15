@@ -164,11 +164,16 @@ public static class ProfileService
 
     // ── Helpers ────────────────────────────────────────────────────────────
 
+    /// Parses profile JSON exactly as the loader does (comments allowed, case-insensitive),
+    /// so `auracfg profile --validate` accepts what the app will load. Throws JsonException.
+    public static ProfileFile? Deserialize(string json) =>
+        JsonSerializer.Deserialize<ProfileFile>(json, JsonOpts);
+
     private static ProfileFile? ParseProfile(string json, string? fallbackId)
     {
         try
         {
-            var p = JsonSerializer.Deserialize<ProfileFile>(json, JsonOpts);
+            var p = Deserialize(json);
             if (p is null) return null;
             if (string.IsNullOrEmpty(p.Id) && fallbackId is not null) p.Id = fallbackId;
             return p;

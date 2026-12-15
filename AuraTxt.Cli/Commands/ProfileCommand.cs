@@ -68,8 +68,7 @@ public static class ProfileCommand
         try
         {
             var json = File.ReadAllText(path);
-            var p    = JsonSerializer.Deserialize<ProfileFile>(json,
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            var p    = ProfileService.Deserialize(json);
             if (p is null || string.IsNullOrEmpty(p.Id))
             { Console.Error.WriteLine("Invalid profile: missing 'id' field."); return 2; }
             foreach (var pat in p.StripPatterns)
