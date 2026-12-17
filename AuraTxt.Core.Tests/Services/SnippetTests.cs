@@ -107,6 +107,23 @@ public class SnippetFileTests
     {
         Assert.Equal([C + " help"], SnippetFile.Template("help"));
     }
+
+    [Theory]
+    [InlineData("--//--Hello")]          // would read back as a comment and vanish (M7)
+    [InlineData("--//-- two\nlines")]
+    [InlineData("\\--//--literal")]      // a real leading backslash survives too
+    [InlineData("a --//-- b")]           // prefix only matters at the start
+    public void EntryStartingWithCommentPrefix_RoundTrips(string value)
+    {
+        var lines = SnippetFile.SetEntry([C + " header", "old"], 0, value);
+        Assert.Equal([value], SnippetFile.GetEntries(lines));
+    }
+
+    [Fact]
+    public void HandWrittenComment_IsStillAComment()
+    {
+        Assert.Empty(SnippetFile.GetEntries([C + "note", C + " note 2"]));
+    }
 }
 
 public class SnippetTabOrderTests
