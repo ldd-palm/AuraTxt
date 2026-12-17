@@ -472,6 +472,7 @@ class AdapterRequest {
 
 有状态流式过滤器，剥除形如 `<think>...</think>` 的标签对，正确处理**跨 chunk 切断**：
 - 内部缓冲 `_buf` + 状态 `_inside`；支持多个标签模式（`strip_patterns` 列表）。
+- **[关键] 开、闭标签都不能为空**（`StripPattern.Error`，H4）：`"..."`、`"<think>..."`、`"...</think>"` 的空标签在 `IndexOf` 处返回 0 却不消费字符，`Feed` 会同步死循环、取消令牌也救不回来。`TagStripFilter` 构造时抛异常；`ProfileService.Reload` 加载时直接丢弃无效规则并记入 `ProfileService.LoadIssues`（doctor 报告）；`auracfg profile --validate` 用同一校验。
 - `Feed(chunk)`：追加到缓冲后循环处理。外部状态找开标签：调用 `FindPartialOpenStart()`——从左扫描，找到 `_buf[j..]` 是某开标签严格前缀的最左 j；j 之前内容安全输出，j 之后保留（可能是截断的开标签）。找到完整开标签 → 输出之前内容 + 进入 inside 状态。inside 状态找闭标签（保留 closeTag.Length-1 尾部），找到则恢复外部状态。
 - `Flush()`：inside 状态（未闭合）→ 丢弃缓冲；否则输出剩余缓冲。
 

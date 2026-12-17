@@ -72,16 +72,35 @@ public static class ProfileService
         Reload();
     }
 
+    /// Problems the last Reload() fixed by dropping data (currently: invalid strip
+    /// patterns). Doctor reports them — the loaded profiles no longer show them.
+    public static IReadOnlyList<string> LoadIssues { get; private set; } = [];
+
+    /// Removes strip patterns that would break TagStripFilter (see StripPattern.Error),
+    /// recording each in `issues`, so a bad profile file can't hang a request.
+    internal static void DropInvalidStripPatterns(ProfileFile p, List<string> issues)
+    {
+        p.StripPatterns.RemoveAll(pat =>
+        {
+            if (StripPattern.Error(pat) is not { } error) return false;
+            var msg = $"Profile \"{p.Id}\": {error} (ignored)";
+            LogService.Error($"ProfileService: {msg}");
+            issues.Add(msg);
+            return true;
+        });
+    }
+
     public static void Reload()
     {
         var embedded = LoadEmbeddedJsons();
         var loaded = new List<ProfileFile>();
+        var issues = new List<string>();
 
         // Start from embedded defaults
         foreach (var (id, json) in embedded)
         {
             var p = ParseProfile(json, id);
-            if (p is not null) loaded.Add(p);
+            if (p is not null) { DropInvalidStripPatterns(p, issues); loaded.Add(p); }
         }
 
         // Disk files override embedded (same id = complete replacement)
@@ -95,6 +114,7 @@ public static class ProfileService
                     var json = File.ReadAllText(file);
                     var p = ParseProfile(json, null);
                     if (p is null) continue;
+                    DropInvalidStripPatterns(p, issues);
                     p.IsUserFile = true;
                     // Remove embedded entry with same id
                     loaded.RemoveAll(x => x.Id == p.Id && !x.IsUserFile);
@@ -117,7 +137,7 @@ public static class ProfileService
             return c != 0 ? c : string.Compare(a.Id, b.Id, StringComparison.Ordinal);
         });
 
-        lock (_lock) { _cache = loaded; }
+        lock (_lock) { _cache = loaded; LoadIssues = issues; }
     }
 
     public static ProfileFile Resolve(ModelEntry entry, string adapterType)

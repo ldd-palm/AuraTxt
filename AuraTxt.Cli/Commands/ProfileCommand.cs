@@ -72,8 +72,8 @@ public static class ProfileCommand
             if (p is null || string.IsNullOrEmpty(p.Id))
             { Console.Error.WriteLine("Invalid profile: missing 'id' field."); return 2; }
             foreach (var pat in p.StripPatterns)
-                if (!pat.Contains("..."))
-                { Console.Error.WriteLine($"Invalid strip pattern (missing '...'): {pat}"); return 2; }
+                if (AuraTxt.Core.Util.StripPattern.Error(pat) is { } error)
+                { Console.Error.WriteLine($"Invalid {error}"); return 2; }
             Console.WriteLine($"✓ Profile '{p.Id}' is valid.");
             return 0;
         }

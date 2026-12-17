@@ -13,9 +13,9 @@ internal sealed class TagStripFilter
 
     private static (string, string) ParsePattern(string p)
     {
-        var idx = p.IndexOf("...", StringComparison.Ordinal);
-        if (idx < 0) throw new ArgumentException($"Strip pattern must contain '...': {p}");
-        return (p[..idx], p[(idx + 3)..]);
+        if (StripPattern.Error(p) is { } error) throw new ArgumentException(error);
+        var idx = p.IndexOf(StripPattern.Separator, StringComparison.Ordinal);
+        return (p[..idx], p[(idx + StripPattern.Separator.Length)..]);
     }
 
     public string Feed(string chunk)
