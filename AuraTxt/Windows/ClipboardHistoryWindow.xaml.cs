@@ -649,9 +649,18 @@ public partial class ClipboardHistoryWindow : Window
         row.IsEditing = true;
     }
 
-    private void SlotEditor_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    private void SlotEditor_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) =>
+        AttachEditor(sender as TextBox);
+
+    /// A row whose container is created while it's already in edit mode (e.g. Insert Below
+    /// on the last row: the new item is appended, then scrolled into view) gets an editor
+    /// that is visible from the start, so IsVisibleChanged never fires for it — without this
+    /// the editor was never registered: Ctrl+Enter typed a newline and focus-loss didn't save.
+    private void SlotEditor_Loaded(object sender, RoutedEventArgs e) => AttachEditor(sender as TextBox);
+
+    private void AttachEditor(TextBox? tb)
     {
-        if (sender is not TextBox tb || !tb.IsVisible) return;
+        if (tb is null || !tb.IsVisible || ReferenceEquals(_editingBox, tb)) return;
         _editingBox = tb;
         tb.Focus();
         tb.CaretIndex = tb.Text.Length;
