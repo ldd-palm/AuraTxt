@@ -29,18 +29,24 @@ public static class SnippetFile
     public static string JoinLines(IEnumerable<string> lines) =>
         string.Concat(lines.Select(l => l + "\r\n"));
 
-    /// Entry text -> one file line.
-    public static string Escape(string value) =>
-        value.Replace("\r\n", "\n").Replace('\r', '\n')
-             .Replace("\\", "\\\\").Replace("\n", "\\n");
+    /// Entry text -> one file line. An entry that would start with the comment prefix
+    /// gets a leading `\` (`\--//--…`), or it would read back as a comment and vanish.
+    public static string Escape(string value)
+    {
+        var line = value.Replace("\r\n", "\n").Replace('\r', '\n')
+                        .Replace("\\", "\\\\").Replace("\n", "\\n");
+        return IsComment(line) ? "\\" + line : line;
+    }
 
-    /// One file line -> entry text. Only `\n` and `\\` are escapes; any other backslash
-    /// is kept literally (so a hand-typed `C:\temp` survives).
+    /// One file line -> entry text. Only `\n` and `\\` are escapes, plus a leading
+    /// `\--//--` (an entry, not a comment — see Escape); any other backslash is kept
+    /// literally (so a hand-typed `C:\temp` survives).
     public static string Unescape(string line)
     {
         if (!line.Contains('\\')) return line;
         var sb = new System.Text.StringBuilder(line.Length);
-        for (var i = 0; i < line.Length; i++)
+        var start = line.StartsWith("\\" + CommentPrefix, StringComparison.Ordinal) ? 1 : 0;
+        for (var i = start; i < line.Length; i++)
         {
             var c = line[i];
             if (c == '\\' && i + 1 < line.Length && line[i + 1] is 'n' or '\\')

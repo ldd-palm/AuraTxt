@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using AuraTxt.Core.Models;
 using AuraTxt.Core.Services;
+using AuraTxt.Resources;
 using AuraTxt.Services;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 
@@ -15,6 +16,9 @@ public partial class InteractiveWindow : Window
     private string              _currentPrompt;
     private (ProviderConfig provider, ModelEntry model)? _activeModel;
     private bool _closing;
+    // True once a run has finished with real text in ResultText. Replace (button and R key)
+    // only acts on that — not on "Processing…", an error, or an empty response (M6).
+    private bool _hasResult;
     // The window the user was in when this action fired — captured now, because the shared
     // AppState.SourceWindowHandle is overwritten by the next action while this one is still open.
     private readonly IntPtr _sourceHwnd = AppState.SourceWindowHandle;
@@ -120,6 +124,8 @@ public partial class InteractiveWindow : Window
         _streamCts?.Cancel();
         _streamCts = new CancellationTokenSource();
         var ct = _streamCts.Token;
+        _hasResult = false;
+        ReplaceBtn.IsEnabled = false;
 
         LogService.Info($"ACTION [{_action.Id}] model={_action.ModelId} text_len={_selectedText.Length} user_input_len={UserInput.Text.Length}");
 
@@ -136,6 +142,12 @@ public partial class InteractiveWindow : Window
                 if (firstChunk) { ResultText.Text = ""; firstChunk = false; }
                 ResultText.AppendText(delta);
             }
+                if (!ct.IsCancellationRequested)
+                {
+                    if (firstChunk || string.IsNullOrWhiteSpace(ResultText.Text))
+                        ResultText.Text = Strings.Common_NoResult;
+                    else { _hasResult = true; ReplaceBtn.IsEnabled = true; }
+                }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -161,6 +173,7 @@ public partial class InteractiveWindow : Window
     }
     private async void ReplaceBtn_Click(object sender, RoutedEventArgs e)
     {
+        if (!_hasResult) return;
         var text = ResultText.Text;
         var hwnd = _sourceHwnd;
         _closing = true;

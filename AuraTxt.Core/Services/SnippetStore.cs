@@ -43,18 +43,33 @@ public sealed class SnippetStore
         catch (UnauthorizedAccessException) { return null; }
     }
 
+    // The entry operations address entries by index. `expected` is the entry list the
+    // caller's index refers to (what the window loaded); when given and the file's entries
+    // no longer match it — e.g. a line was inserted above in an external editor — the index
+    // may point at a different entry, so nothing is written and SnippetConflictException is
+    // thrown. Changes to comments or blank lines alone don't count.
+
     /// Replaces entry `index`; a blank value deletes it.
-    public void SetEntry(string name, int index, string value) => Update(name, l => SnippetFile.SetEntry(l, index, value));
+    public void SetEntry(string name, int index, string value, IReadOnlyList<string>? expected = null) =>
+        Update(name, expected, l => SnippetFile.SetEntry(l, index, value));
 
-    public void InsertEntry(string name, int index, string value) => Update(name, l => SnippetFile.InsertEntry(l, index, value));
+    public void InsertEntry(string name, int index, string value, IReadOnlyList<string>? expected = null) =>
+        Update(name, expected, l => SnippetFile.InsertEntry(l, index, value));
 
-    public void DeleteEntry(string name, int index) => Update(name, l => SnippetFile.DeleteEntry(l, index));
+    public void DeleteEntry(string name, int index, IReadOnlyList<string>? expected = null) =>
+        Update(name, expected, l => SnippetFile.DeleteEntry(l, index));
 
-    public void MoveEntry(string name, int index, int delta) => Update(name, l => SnippetFile.MoveEntry(l, index, delta));
+    public void MoveEntry(string name, int index, int delta, IReadOnlyList<string>? expected = null) =>
+        Update(name, expected, l => SnippetFile.MoveEntry(l, index, delta));
 
-    /// Re-read, change, write back — never from a cached copy.
-    private void Update(string name, Func<List<string>, List<string>> change) =>
-        WriteLines(PathOf(name), change(ReadLines(PathOf(name))));
+    /// Re-read, check, change, write back — never from a cached copy.
+    private void Update(string name, IReadOnlyList<string>? expected, Func<List<string>, List<string>> change)
+    {
+        var lines = ReadLines(PathOf(name));
+        if (expected is not null && !SnippetFile.GetEntries(lines).SequenceEqual(expected))
+            throw new SnippetConflictException(name);
+        WriteLines(PathOf(name), change(lines));
+    }
 
     /// Creates `<name>.txt` from the template and inserts the tab at `position` (index
     /// among the snippet tabs). `header` is the file's explanatory comment text.
@@ -119,3 +134,9 @@ public sealed class SnippetStore
     private static void WriteLines(string path, IEnumerable<string> lines) =>
         File.WriteAllText(path, SnippetFile.JoinLines(lines), Utf8NoBom);
 }
+
+/// A snippet tab file changed on disk since the caller loaded it, so an index-based write
+/// was refused (see SnippetStore.SetEntry). Derives from IOException so existing
+/// file-error handling still catches it.
+public sealed class SnippetConflictException(string tab)
+    : IOException($"Snippet tab '{tab}' was changed outside AuraTxt.");

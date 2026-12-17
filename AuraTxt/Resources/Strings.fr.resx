@@ -57,6 +57,9 @@
   <data name="Snippet_NameExists" xml:space="preserve"><value>Un onglet portant ce nom existe déjà.</value></data>
   <data name="Snippet_DeleteConfirmFormat" xml:space="preserve"><value>Supprimer l'onglet « {0} » ? Son fichier {1} sera placé dans la Corbeille.</value></data>
   <data name="Snippet_ErrorFormat" xml:space="preserve"><value>L'opération a échoué : {0}</value></data>
+  <data name="Common_NoResult" xml:space="preserve"><value>(Aucun résultat reçu)</value></data>
+  <data name="Snippet_Conflict" xml:space="preserve"><value>Le fichier de cet onglet a été modifié en dehors d&apos;AuraTxt : rien n&apos;a été enregistré. La liste a été rechargée.</value></data>
+  <data name="Snippet_ConflictDraftCopied" xml:space="preserve"><value>Ce que vous modifiiez a été copié dans le presse-papiers.</value></data>
   <data name="Snippet_FileHeader" xml:space="preserve"><value>Un extrait par ligne, numérotés à partir de 0 dans l'ordre du fichier ; les lignes vides sont ignorées. Écrivez \n pour un saut de ligne, \\n pour un \n littéral. Les lignes commençant par --//-- sont des commentaires et ne sont pas affichées.</value></data>
   <data name="Snippet_EditHint" xml:space="preserve"><value>Ctrl+Entrée pour enregistrer, Échap pour annuler les modifications</value></data>
   <data name="Snippet_EmptyHint" xml:space="preserve"><value>Rien pour l'instant — cliquez pour ajouter</value></data>

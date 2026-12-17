@@ -153,11 +153,10 @@ public class DoctorCommand(ConfigService config)
             catch { }
         }
 
-        // 4. StripPatterns format
-        foreach (var profile in ProfileService.All())
-        foreach (var pat in profile.StripPatterns)
-            if (!pat.Contains("..."))
-                Warn($"Profile \"{profile.Id}\" has strip_pattern without '...': \"{pat}\"");
+        // 4. StripPatterns format — the loader already dropped invalid ones (they'd hang
+        //    TagStripFilter), so report what it dropped.
+        foreach (var issue in ProfileService.LoadIssues)
+            Error(issue);
 
         // 5. Capabilities vs action type
         foreach (var action in cfg.Actions.Where(a => !a.IsSystem && !string.IsNullOrEmpty(a.ModelId)))

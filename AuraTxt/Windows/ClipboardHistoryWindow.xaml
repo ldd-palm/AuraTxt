@@ -183,6 +183,7 @@
                              Background="{DynamicResource InputFill}" Foreground="{DynamicResource TextPrimary}"
                              BorderBrush="{DynamicResource Accent}" Padding="2"
                              IsVisibleChanged="SlotEditor_IsVisibleChanged"
+                             Loaded="SlotEditor_Loaded"
                              LostKeyboardFocus="SlotEditor_LostKeyboardFocus"/>
                     <TextBlock Text="{x:Static res:Strings.Snippet_EditHint}" FontSize="10" Margin="1,2,0,0"
                                TextWrapping="Wrap" Foreground="{DynamicResource TextTertiary}"/>
