@@ -21,13 +21,15 @@ public partial class ActionMenuWindow : Window
     private readonly ConfigRoot _cfg;
     private string _selectedText;
     private System.Drawing.Point _physicalCursor;
+    private IntPtr _sourceHwnd;   // the window the selection came from (see SPEC §5.3)
     private bool _closing;
     private bool _ready;
     private CancellationTokenSource? _dismissCts;
 
-    public ActionMenuWindow(ConfigRoot cfg, string selectedText, System.Drawing.Point physicalCursor)
+    public ActionMenuWindow(ConfigRoot cfg, string selectedText, System.Drawing.Point physicalCursor, IntPtr sourceHwnd)
     {
         InitializeComponent();
+        _sourceHwnd     = sourceHwnd;
         _cfg            = cfg;
         _selectedText   = selectedText;
         _physicalCursor = physicalCursor;
@@ -204,9 +206,10 @@ public partial class ActionMenuWindow : Window
     /// Updates the menu in-place with new selected text and cursor position.
     /// Repositions the window and rebuilds action buttons without closing/reopening.
     /// </summary>
-    public void UpdateMenu(string newText, System.Drawing.Point newPhysicalPosition)
+    public void UpdateMenu(string newText, System.Drawing.Point newPhysicalPosition, IntPtr sourceHwnd)
     {
         if (_closing) return;
+        _sourceHwnd   = sourceHwnd;
         _selectedText = newText;
         _physicalCursor = newPhysicalPosition;
         AppState.IsMenuUpdating = true;
@@ -279,8 +282,8 @@ public partial class ActionMenuWindow : Window
             else
             {
                 btn = img is not null
-                    ? MakeImageButton(img, tip, () => { SafeClose(); HotkeyService.ShowResultFor(a, _selectedText, _cfg); })
-                    : MakeEmojiButton(fallback, tip, () => { SafeClose(); HotkeyService.ShowResultFor(a, _selectedText, _cfg); });
+                    ? MakeImageButton(img, tip, () => { SafeClose(); HotkeyService.ShowResultFor(a, _selectedText, _cfg, _sourceHwnd); })
+                    : MakeEmojiButton(fallback, tip, () => { SafeClose(); HotkeyService.ShowResultFor(a, _selectedText, _cfg, _sourceHwnd); });
             }
             btn.Style = style;
             IconPanel.Children.Add(btn);
@@ -361,8 +364,8 @@ public partial class ActionMenuWindow : Window
             // DragMove drives an OS-level move loop that can leave this window activated
             // even with WS_EX_NOACTIVATE set; hand focus back so the next keystroke lands
             // in the source app instead of nowhere.
-            if (AppState.SourceWindowHandle != IntPtr.Zero)
-                SetForegroundWindow(AppState.SourceWindowHandle);
+            if (_sourceHwnd != IntPtr.Zero)
+                SetForegroundWindow(_sourceHwnd);
         };
 
         return border;

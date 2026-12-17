@@ -288,7 +288,7 @@ public class GlobalHookService
     /// reused now, for both paths — see below) — it only relaxes the text-match dedup
     /// guard for double-click, letting the user re-double-click the same already-processed
     /// word to reopen a menu that was dismissed, which a drag-reselection shouldn't do.
-    private async Task CaptureAndShowMenuAsync(System.Drawing.Point pos, bool allowInPlaceUpdate, CancellationToken token)
+    private async Task CaptureAndShowMenuAsync(System.Drawing.Point pos, bool allowInPlaceUpdate, CancellationToken token, IntPtr sourceHwnd)
     {
         if (AppState.IsResultWindowOpen) return;
         // Selecting text inside one of AuraTxt's own windows (e.g. a pinned result window,
@@ -326,12 +326,12 @@ public class GlobalHookService
             // alive (e.g. mid its own DeferredClose countdown) used to always create a
             // brand-new window here, so both were on screen at once for a moment (flicker).
             existing.CancelDeferredClose();
-            existing.UpdateMenu(text, pos);
+            existing.UpdateMenu(text, pos, sourceHwnd);
         }
         else
         {
             // No menu visible → create new one.
-            var menu = new ActionMenuWindow(cfg, text, pos);
+            var menu = new ActionMenuWindow(cfg, text, pos, sourceHwnd);
             menu.Show();
         }
     }
@@ -355,14 +355,14 @@ public class GlobalHookService
                 if (AppState.IsResultWindowOpen) return;
 
                 var doubleClickPos = new System.Drawing.Point(e.X, e.Y);
-                AppState.SourceWindowHandle = ClipboardService.CaptureSourceWindow();
+                var dblSourceHwnd = ClipboardService.CaptureSourceWindow();
 
                 Application.Current?.Dispatcher.BeginInvoke(async () =>
                 {
                     try
                     {
                         var token = NewTriggerToken();
-                        await CaptureAndShowMenuAsync(doubleClickPos, allowInPlaceUpdate: true, token);
+                        await CaptureAndShowMenuAsync(doubleClickPos, allowInPlaceUpdate: true, token, dblSourceHwnd);
                     }
                     catch { }
                 });
@@ -406,7 +406,7 @@ public class GlobalHookService
             var pos = new System.Drawing.Point(e.X, e.Y);
             var wasInsideMenuOnDown = _mouseDownInsideMenu;
             _mouseDownInsideMenu = false;
-            AppState.SourceWindowHandle = ClipboardService.CaptureSourceWindow();
+            var sourceHwnd = ClipboardService.CaptureSourceWindow();
 
             Application.Current?.Dispatcher.BeginInvoke(async () =>
             {
@@ -423,7 +423,7 @@ public class GlobalHookService
                         return;
 
                     var token = NewTriggerToken();
-                    await CaptureAndShowMenuAsync(pos, allowInPlaceUpdate: false, token);
+                    await CaptureAndShowMenuAsync(pos, allowInPlaceUpdate: false, token, sourceHwnd);
                 }
                 catch { }
             });
@@ -556,10 +556,10 @@ public class GlobalHookService
             try
             {
                 var cursor = System.Windows.Forms.Cursor.Position;
-                AppState.SourceWindowHandle = ClipboardService.CaptureSourceWindow();
+                var sourceHwnd = ClipboardService.CaptureSourceWindow();
 
                 var token = NewTriggerToken();
-                await CaptureAndShowMenuAsync(cursor, allowInPlaceUpdate: false, token);
+                await CaptureAndShowMenuAsync(cursor, allowInPlaceUpdate: false, token, sourceHwnd);
             }
             catch { }
         });

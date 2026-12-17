@@ -179,7 +179,7 @@ class ActionItem {
 **MouseUp**，按序检查：
 1. `IsMonitoringPaused || IsMenuHidden` → 返回。
 2. 非左键 → 返回。
-3. **消费 `_isDoubleClick`**：若为真（这是双击的尾声）→ 检查 `MenuSuppressUntil`/`IsResultWindowOpen`，记录 `SourceWindowHandle`，`Dispatcher.BeginInvoke` 异步取新取消令牌（`NewTriggerToken()`）后调用 `CaptureAndShowMenuAsync(pos, allowInPlaceUpdate: true, token)`，返回。
+3. **消费 `_isDoubleClick`**：若为真（这是双击的尾声）→ 检查 `MenuSuppressUntil`/`IsResultWindowOpen`，把源窗口 HWND 捕获进局部变量，`Dispatcher.BeginInvoke` 异步取新取消令牌（`NewTriggerToken()`）后调用 `CaptureAndShowMenuAsync(pos, allowInPlaceUpdate: true, token, sourceHwnd)`，返回。
 4. **[关键] 位移判定**：`|dx|<5 && |dy|<5` 视为纯点击，不碰剪贴板直接处理"平点击"逻辑（见选区状态机 §5.4）后返回。
 5. `MenuSuppressUntil` 冷却中 → 返回；`IsResultWindowOpen` → 返回。
 6. **[关键] 菜单内拖拽豁免**：ActionMenuWindow 拖动 Logo 走 `DragMove()`（见 §7.1），全局钩子只看得到"按下→大位移→抬起"，和真实划词拖拽在坐标层面完全无法区分。`OnMouseDown` 记录按下点是否落在 `AppState.ActiveMenu` 范围内（`_mouseDownInsideMenu`）；`OnMouseUp` 里若该标志为真，且抬起点用 `IsPointInsideMenu` 重新按菜单**当前**位置（DragMove 期间菜单跟着光标移动，位置已变）判定仍在范围内，则直接返回，不当作划词处理——避免拖动菜单本身被误判成新选区从而把正在拖的菜单顶掉/闪烁。二者共用的 `IsPointInsideMenu` 静态方法与步骤 6 之前 MouseDown 用来判断"点击是否在菜单外"的矩形比较逻辑相同（DIP→物理像素经 `TransformToDevice`）。
@@ -235,7 +235,7 @@ class ActionItem {
 | SelectionActioned | 选区状态机标志（见下） |
 | SessionResultWindowWidth (double?) | ResultWindow 当前会话宽度覆盖；null=使用 XAML 默认值；重启后归零 |
 | SessionInteractiveWindowWidth (double?) | InteractiveWindow 同上 |
-| SourceWindowHandle (IntPtr) | 触发动作前记录的源窗口句柄。**[关键]** 结果窗口在构造时把它拷进自己的 `_sourceHwnd`，Replace 用窗口自己的副本——全局值会被下一次动作覆盖，pin 住的旧窗口若读全局值会粘贴到别的应用（R02） |
+| ~~SourceWindowHandle~~ | **已移除（H3）**。源窗口 HWND 不再放全局：每个触发点（鼠标划词、双击、强制弹出、热键）在第一个 await 之前把它捕获进**局部变量**，显式传给 `ActionMenuWindow`（构造/`UpdateMenu`）、`HotkeyService.ShowResultFor`、`ResultWindow`/`InteractiveWindow` 构造函数和 Paste 任务，各自保存为 `_sourceHwnd`。原因：全局值会被下一次触发覆盖——pin 住的旧窗口 Replace 会粘贴到别的应用（R02），两次热键取词重叠时前一次的结果窗口会拿到后一次的窗口（H3） |
 
 **写入约束 [关键]**：`LastProcessedText`/`SelectionActioned` 只应通过 `AppState.MarkDeselected()`/`MarkNewSelection(text)`/`MarkActionTaken()` 三个方法写入（见 §5.4），不要在别处直接赋值——早期分散赋值的实现曾导致双击路径遗漏重置 `SelectionActioned`（已修复）。
 
@@ -294,8 +294,8 @@ ActionProcessed LastProcessedText=T   SelectionActioned=true
 - `RegisterAll(cfg)`：遍历 Hotkey 非空的 action，解析为 `Key`+`ModifierKeys` 后 `HotkeyManager.Current.AddOrReplace(action.Id, ...)`；被其他程序占用时静默跳过。先 `UnregisterAll()` 再注册（幂等）。
 - 解析规则 [关键]：`"Ctrl+Alt+T"` 按 `+` 切分，至少 2 段；修饰符限 ctrl/alt/shift/win（大小写不敏感）；**未知修饰符必须整体拒绝**（否则 `"Foo+T"` 会注册裸 T 为系统级热键）；尾段用 `Enum.TryParse<Key>`。**[关键] 数字和 `` ` `` 必须显式映射**：`Enum.TryParse` 会把纯数字串当成枚举的**数值**解析（`"1"` → `(Key)1` = `Key.Cancel`；WinForms 的 `(Keys)1` = `LButton`），`"Ctrl+1"` 曾经静默注册成了错误的键（曾经的真实 bug，已修复）——`"0"`–`"9"` 映射为 `Key.D0`–`D9`、`` "`" `` 映射为 `Key.OemTilde`；`GlobalHookService.LoadForcePopupCombo` 对 WinForms `Keys` 做同样的映射（`Keys.D0`–`D9`、`Keys.Oemtilde`）。
 - 剪贴板历史热键也在 `RegisterAll` 里注册（固定 id `__clipboard_history`，仅当 `Settings.IsClipboardHistoryActive`），因此自动继承 Pause/Resume、Reload Settings 的注销/重注册逻辑；回调：历史窗已开则关闭（再按一次＝关闭），否则 `CaptureSourceWindow()` 记下前台窗口后打开 `ClipboardHistoryWindow`（§7.5）。注册失败（被其他程序或 action 热键占用）记 `LogService.Error`。
-- 热键回调 `FireActionAsync`：**[关键]** 第一行立即 `AppState.SourceWindowHandle = ClipboardService.CaptureSourceWindow()`（在任何 await 之前捕获 HWND；热键路径不经过 GlobalHookService，若不在此捕获则 Replace 时 hwnd=Zero，`ReplaceInSourceWindowAsync` early return，无任何反应）→ 取文本（delay 50ms）→ 空则返回 → 置 `SelectionActioned=true` → 系统 action 内联处理（speech/copy/google），AI action 经 Dispatcher 调 `ShowResultFor`。
-- `ShowResultFor(action, text, cfg)`（static）：`IsInteractive` ? InteractiveWindow : ResultWindow，`.Show()`。**[关键]** 鼠标路径（ActionMenuWindow 按钮点击）与热键路径（`FireActionAsync`）都调用这同一个静态方法——这是唯一的分支点。当 `action.ModelId=="default/Terminal"` 且 `Settings.TerminalUseConsoleWindow=true` 时短路：**不**打开 ResultWindow/InteractiveWindow 中的任何一个，而是 `cfg.ResolveModel` 解析出 `(provider, model)` 后以 `Task.Run` 方式不等待地调用 `AiClient.CompleteAsync("default", provider, model, action, selectedText, "", CancellationToken.None)`（异常经 try/catch 走 `LogService.Error`，避免 unobserved task exception），随后直接返回。同理，`action.ModelId=="default/Clipboard_Paste"` 时也短路：不开任何窗口，`Task.Run` 调用 `ClipboardPasteService.RunAsync(AppState.SourceWindowHandle, cfg.Settings.PasteUseClipboardHistory)`（同样 try/catch → `LogService.Error`，避免 unobserved task exception），随后直接返回——见 §9.7。
+- 热键回调 `FireActionAsync`：**[关键]** 第一行立即 `var sourceHwnd = ClipboardService.CaptureSourceWindow()`（局部变量，在任何 await 之前捕获 HWND，之后传给 `ShowResultFor`；热键路径不经过 GlobalHookService，若不在此捕获则 Replace 时 hwnd=Zero，`ReplaceInSourceWindowAsync` early return，无任何反应）→ 取文本（delay 50ms）→ 空则返回 → 置 `SelectionActioned=true` → 系统 action 内联处理（speech/copy/google），AI action 经 Dispatcher 调 `ShowResultFor`。
+- `ShowResultFor(action, text, cfg, sourceHwnd)`（static）：`IsInteractive` ? InteractiveWindow : ResultWindow，`.Show()`。**[关键]** 鼠标路径（ActionMenuWindow 按钮点击）与热键路径（`FireActionAsync`）都调用这同一个静态方法——这是唯一的分支点。当 `action.ModelId=="default/Terminal"` 且 `Settings.TerminalUseConsoleWindow=true` 时短路：**不**打开 ResultWindow/InteractiveWindow 中的任何一个，而是 `cfg.ResolveModel` 解析出 `(provider, model)` 后以 `Task.Run` 方式不等待地调用 `AiClient.CompleteAsync("default", provider, model, action, selectedText, "", CancellationToken.None)`（异常经 try/catch 走 `LogService.Error`，避免 unobserved task exception），随后直接返回。同理，`action.ModelId=="default/Clipboard_Paste"` 时也短路：不开任何窗口，`Task.Run` 调用 `ClipboardPasteService.RunAsync(sourceHwnd, cfg.Settings.PasteUseClipboardHistory)`（同样 try/catch → `LogService.Error`，避免 unobserved task exception），随后直接返回——见 §9.7。
 
 ### 5.7 托盘（TrayIconManager）
 
@@ -495,7 +495,7 @@ LogService：静态类，`Enabled`+`LogPath` 控制；`Info/Error/Raw` 三个方
 ### 7.1 ActionMenuWindow（浮动动作条）
 
 - XAML：`ShowActivated="False"` + **[关键]** `OnSourceInitialized` 里 `GetWindowLong`/`SetWindowLong` 显式打上 `WS_EX_NOACTIVATE`——菜单绝不抢焦点，源应用键盘焦点不断；否则用户选词后立即打字会丢第一个键。`ShowActivated="False"` 单独存在时只是跳过 WPF 自己的 `Activate()` 调用，**不能**阻止 Windows 之后仍把键盘焦点交给这个 HWND（例如鼠标交互触发的某些时序）；`WS_EX_NOACTIVATE` 才是 Win32 层面"这个窗口永远不可被激活"的真正保证，按钮点击等鼠标交互不受影响。此前用一段专门拦截 Ctrl+C 的 `OnPreviewKeyDown` 兜底这个抢焦点的缺口（怀疑菜单偶尔真的拿到过键盘焦点）；`WS_EX_NOACTIVATE` 生效后该兜底逻辑已确认不可达并移除。
-- 内容：水平 StackPanel（IconPanel）：App logo（34×34，可拖动窗口，`PreviewMouseLeftButtonDown → DragMove`；**[关键]** `DragMove()` 返回后若 `AppState.SourceWindowHandle` 非零则 `SetForegroundWindow` 一次——`DragMove` 驱动的是 OS 级别的移动循环，即使设了 `WS_EX_NOACTIVATE` 也可能在拖动过程中让这个窗口被激活，不补这一手，拖完菜单后源应用会短暂失去焦点，第一个按键落空）→ 分隔线 → 各 enabled action 的图标按钮（34×34，图标 17×17；图标未缓存时显示名称首字母并后台下载）。Tooltip 为 `Name (Hotkey)`。
+- 内容：水平 StackPanel（IconPanel）：App logo（34×34，可拖动窗口，`PreviewMouseLeftButtonDown → DragMove`；**[关键]** `DragMove()` 返回后若菜单自己的 `_sourceHwnd` 非零则 `SetForegroundWindow` 一次——`DragMove` 驱动的是 OS 级别的移动循环，即使设了 `WS_EX_NOACTIVATE` 也可能在拖动过程中让这个窗口被激活，不补这一手，拖完菜单后源应用会短暂失去焦点，第一个按键落空）→ 分隔线 → 各 enabled action 的图标按钮（34×34，图标 17×17；图标未缓存时显示名称首字母并后台下载）。Tooltip 为 `Name (Hotkey)`。
 - 排序：`Order asc → Name`（忽略大小写）。
 - **定位 [关键]**：构造时 `Left=Top=-9999`（先藏屏外）；Loaded 后：
   1. **[关键] `MoveHwndToCursorMonitor()`**：先用 `SetWindowPos` 把 HWND 本身移到光标的物理像素位置，再做后面的 DIP 换算。**动机**：Per-Monitor V2（见 §2 的 `app.manifest`）下 WPF 用 HWND *当前* 所处的 DPI 上下文解读 `Window.Left/Top`；HWND 在构造时的占位坐标 `(-9999,-9999)` 上创建，落在的往往是主显示器，而不是光标实际所在的显示器——若不先把 HWND 挪过去，后续用光标所在显示器的 DPI 做的 DIP 换算，是在**主显示器的 DPI 上下文**里被解读的，混合缩放比例的多显示器环境下会产生一个跟缩放比不匹配成正比的位置偏移（曾经的真实 bug：菜单在正确的显示器上但整体偏移一截，`SetWindowPos` 触发 Windows 同步派发 `WM_DPICHANGED`，让 HWND 的 DPI 上下文提前更新到光标所在显示器，后面的换算才是准的）。`UpdateMenu`（原地更新，见下）同样先调用这个方法。

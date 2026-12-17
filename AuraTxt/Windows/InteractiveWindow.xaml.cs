@@ -19,16 +19,17 @@ public partial class InteractiveWindow : Window
     // True once a run has finished with real text in ResultText. Replace (button and R key)
     // only acts on that — not on "Processing…", an error, or an empty response (M6).
     private bool _hasResult;
-    // The window the user was in when this action fired — captured now, because the shared
-    // AppState.SourceWindowHandle is overwritten by the next action while this one is still open.
-    private readonly IntPtr _sourceHwnd = AppState.SourceWindowHandle;
+    // The window the user was in when this action fired, handed in by whoever triggered it
+    // (captured before any await, so a second trigger can't swap it — see SPEC §5.3).
+    private readonly IntPtr _sourceHwnd;
     private bool _editing;
     private bool _pinned;
     private CancellationTokenSource? _streamCts;
 
-    public InteractiveWindow(ActionItem action, string selectedText, ConfigRoot cfg)
+    public InteractiveWindow(ActionItem action, string selectedText, ConfigRoot cfg, IntPtr sourceHwnd)
     {
         InitializeComponent();
+        _sourceHwnd    = sourceHwnd;
         _action        = action;
         _selectedText  = selectedText;
         _cfg           = cfg;
