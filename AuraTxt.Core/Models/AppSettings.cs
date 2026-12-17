@@ -5,6 +5,17 @@ public class AppSettings
     public int FontSize { get; set; } = 14;
     /// Shared by the TUI and `auracfg settings --set --font-size` (WPF uses the value as-is).
     public static bool IsValidFontSize(int size) => size > 0;
+
+    /// On/off switches in `auracfg settings --set`: true/false and on/off (what --show prints).
+    public static bool TryParseSwitch(string text, out bool value)
+    {
+        switch (text.Trim().ToLowerInvariant())
+        {
+            case "true" or "on":  value = true;  return true;
+            case "false" or "off": value = false; return true;
+            default:              value = false; return false;
+        }
+    }
     public double ResultWindowOpacity { get; set; } = 0.95;
     public int MenuTriggerDelayMs { get; set; } = 100;
 

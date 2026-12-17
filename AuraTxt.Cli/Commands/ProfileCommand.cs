@@ -91,6 +91,8 @@ public static class ProfileCommand
         if (!opts.TryGetValue("adapter", out var adapterArg)) adapterArg = "openai_compatible";
 
         var baseProfile = ProfileService.GetById(baseId);
+        // A mistyped base used to produce a priority-90 "*" profile that took over every model.
+        if (baseProfile is null) { Console.Error.WriteLine($"Base profile '{baseId}' not found (see: auracfg profile --list)"); return 2; }
         var patterns    = opts.TryGetValue("patterns", out var pats) ? pats.Split('|').ToList() : new List<string> { "*" };
         var priority    = opts.TryGetValue("priority", out var pri)  ? int.Parse(pri) : 90;
 

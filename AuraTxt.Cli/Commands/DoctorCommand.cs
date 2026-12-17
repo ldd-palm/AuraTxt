@@ -72,8 +72,12 @@ public class DoctorCommand(ConfigService config)
             Ok("All Action ModelIds resolve correctly");
 
         foreach (var (id, p) in cfg.Models.Where(kv => kv.Key != "default"))
+        {
             if (p.Models.Count == 0)
                 Warn($"Provider \"{id}\": has no models configured");
+            foreach (var dup in p.DuplicateModels())
+                Error($"Provider \"{id}\": model \"{dup}\" is listed more than once (only the first is used; remove the extra entry)");
+        }
 
         var hv   = new HotkeyValidator();
         var seen = new List<ActionItem>();

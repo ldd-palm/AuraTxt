@@ -38,21 +38,34 @@ public class ProviderCommand(ConfigService config)
         if (!opts.TryGetValue("id", out var id)) return Err("Missing --id");
         if (id == "default") return Err("Cannot modify built-in 'default' provider", 2);
         var cfg = config.Load();
-        cfg.Models[id] = new ProviderConfig
+        var replacement = new ProviderConfig
         {
             DisplayName = opts.GetValueOrDefault("display", ""),
             BaseUrl     = opts.GetValueOrDefault("url", ""),
             ApiKey      = opts.GetValueOrDefault("key", ""),
+            // No flag sets it, so replacing an existing provider keeps its adapter type.
+            AdapterType = cfg.Models.TryGetValue(id, out var existing) ? existing.AdapterType : new ProviderConfig().AdapterType,
             Models      = new()
         };
         if (opts.TryGetValue("model", out var tm))
-            cfg.Models[id].Models.Add(new ModelEntry
+            replacement.Models.Add(new ModelEntry
             {
                 TargetModel = tm,
                 Alias       = opts.GetValueOrDefault("alias", tm),
                 ProfileId   = opts.GetValueOrDefault("profile", "")
             });
-        config.Save(cfg);
+        // --set replaces the whole model list; don't let it strand actions that the
+        // --delete-model guard would have protected.
+        var broken = cfg.ActionsBrokenByReplacing(id, replacement);
+        if (broken.Count > 0)
+        {
+            Console.Error.WriteLine($"Replacing provider '{id}' would remove models still used by {broken.Count} action(s):");
+            broken.ForEach(a => Console.Error.WriteLine($"  - {a.Name} ({a.Id}) -> {a.ModelId}"));
+            Console.Error.WriteLine("Use --update to change only the URL/key, or rebind those actions first.");
+            return 2;
+        }
+        cfg.Models[id] = replacement;
+        config.SaveWithBackup(cfg);
         Console.WriteLine($"✓ Provider '{id}' saved");
         return 0;
     }
@@ -64,13 +77,14 @@ public class ProviderCommand(ConfigService config)
         if (id == "default") return Err("Cannot modify built-in 'default' provider", 2);
         var cfg = config.Load();
         if (!cfg.Models.TryGetValue(id, out var p)) return Err($"Provider '{id}' not found", 2);
+        if (p.HasModel(tm)) return Err($"Model '{tm}' already exists in provider '{id}'", 2);
         p.Models.Add(new ModelEntry
         {
             TargetModel = tm,
             Alias       = opts.GetValueOrDefault("alias", tm),
             ProfileId   = opts.GetValueOrDefault("profile", "")
         });
-        config.Save(cfg);
+        config.SaveWithBackup(cfg);
         Console.WriteLine($"✓ Model '{tm}' added to '{id}'");
         return 0;
     }
@@ -84,7 +98,7 @@ public class ProviderCommand(ConfigService config)
         if (opts.TryGetValue("display", out var d)) p.DisplayName = d;
         if (opts.TryGetValue("url",     out var u)) p.BaseUrl     = u;
         if (opts.TryGetValue("key",     out var k)) p.ApiKey      = k;
-        config.Save(cfg);
+        config.SaveWithBackup(cfg);
         Console.WriteLine($"✓ Provider '{id}' updated");
         return 0;
     }
@@ -106,7 +120,7 @@ public class ProviderCommand(ConfigService config)
         }
         if (force) cfg.Actions.RemoveAll(a => a.ModelId.StartsWith($"{id}/"));
         cfg.Models.Remove(id);
-        config.Save(cfg);
+        config.SaveWithBackup(cfg);
         Console.WriteLine("✓ Deleted");
         return 0;
     }
@@ -128,7 +142,7 @@ public class ProviderCommand(ConfigService config)
             return 2;
         }
         p.Models.RemoveAll(m => m.TargetModel == tm);
-        config.Save(cfg);
+        config.SaveWithBackup(cfg);
         Console.WriteLine($"✓ Model '{tm}' removed from '{id}'");
         if (p.Models.Count == 0) Console.WriteLine($"  Warning: provider '{id}' now has no models");
         return 0;
@@ -158,7 +172,7 @@ public class ProviderCommand(ConfigService config)
             }
             entry.Enabled = enable;
         }
-        config.Save(cfg);
+        config.SaveWithBackup(cfg);
         Console.WriteLine($"✓ Model '{tm}' in '{id}' updated");
         return 0;
     }
