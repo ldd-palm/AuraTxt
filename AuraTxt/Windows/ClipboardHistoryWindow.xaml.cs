@@ -53,6 +53,7 @@ public partial class ClipboardHistoryWindow : Window
     private TextBox? _editingBox;
     private ObservableCollection<SlotRow> _slotRows = new();   // current snippet tab, as displayed
     private int _entryCount;                                    // entries in its file (unfiltered)
+    private List<string> _loadedEntries = new();                // the file's entries as last loaded — row indexes refer to this
 
     public static ClipboardHistoryWindow? Current { get; private set; }
 
@@ -414,6 +415,7 @@ public partial class ClipboardHistoryWindow : Window
         }
 
         var q = SearchBox.Text.Trim();
+        _loadedEntries = entries;
         _entryCount = entries.Count;
         _slotRows = new ObservableCollection<SlotRow>(entries
             .Select((text, i) => new SlotRow { Index = i, Text = text, Preview = PreviewOf(text) })
@@ -613,13 +615,13 @@ public partial class ClipboardHistoryWindow : Window
         Item(Strings.Snippet_MoveDown, row.Index < _entryCount - 1, () => MoveEntry(tab, row.Index, +1));
         menu.Items.Add(new Separator());
         Item(Strings.Snippet_Edit,   true, () => BeginEdit(row));
-        Item(Strings.Snippet_Delete, true, () => { RunSlotOp(() => _snippets.DeleteEntry(tab, row.Index)); FocusList(); });
+        Item(Strings.Snippet_Delete, true, () => { RunSlotOp(() => _snippets.DeleteEntry(tab, row.Index, _loadedEntries)); FocusList(); });
         return menu;
     }
 
     private void MoveEntry(string tab, int index, int delta)
     {
-        RunSlotOp(() => _snippets.MoveEntry(tab, index, delta));
+        RunSlotOp(() => _snippets.MoveEntry(tab, index, delta, _loadedEntries));
         SnippetList.SelectedItem = _slotRows.FirstOrDefault(r => r.Index == index + delta);
         FocusList();
     }
@@ -680,14 +682,19 @@ public partial class ClipboardHistoryWindow : Window
         if (!row.IsNew && value == row.Text) return;
         try
         {
-            if (row.IsNew) _snippets.InsertEntry(tab, row.Index, value);
-            else _snippets.SetEntry(tab, row.Index, value);   // blank = delete
+            if (row.IsNew) _snippets.InsertEntry(tab, row.Index, value, _loadedEntries);
+            else _snippets.SetEntry(tab, row.Index, value, _loadedEntries);   // blank = delete
             if (!row.IsNew && !blank)
             {
                 row.Text = value;
                 row.Preview = PreviewOf(value);
+                _loadedEntries[row.Index] = value;   // keep the snapshot in step with the file
                 return;
             }
+        }
+        catch (SnippetConflictException)
+        {
+            OnSnippetConflict(blank ? null : value);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -718,8 +725,22 @@ public partial class ClipboardHistoryWindow : Window
     private void RunSlotOp(Action op)
     {
         try { op(); }
+        catch (SnippetConflictException) { OnSnippetConflict(null); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ShowError(ex.Message); }
         Refresh();
+    }
+
+    /// The tab's file changed on disk (e.g. edited in Notepad) since the list was loaded,
+    /// so an index-based write was refused rather than landing on the wrong entry. The
+    /// caller reloads the list; an unsaved edit (`draft`) goes to the clipboard so it isn't
+    /// lost. While closing there's no message box — only the log and the clipboard.
+    private void OnSnippetConflict(string? draft)
+    {
+        if (!string.IsNullOrWhiteSpace(draft)) _ = ClipboardService.TrySetTextAsync(draft);
+        if (_closing) { LogService.Error($"Snippet save refused: '{_currentTab}' changed on disk"); return; }
+        var msg = Strings.Snippet_Conflict;
+        if (!string.IsNullOrWhiteSpace(draft)) msg += "\n" + Strings.Snippet_ConflictDraftCopied;
+        Modal(() => MessageBox.Show(this, msg, Strings.ClipHistory_Title, MessageBoxButton.OK, MessageBoxImage.Information));
     }
 
     // ── Paste / close ───────────────────────────────────────────────────────

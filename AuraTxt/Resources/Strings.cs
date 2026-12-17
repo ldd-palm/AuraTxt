@@ -59,6 +59,8 @@ public static class Strings
     public static string Snippet_NameExists        => Rm.GetString(nameof(Snippet_NameExists))!;
     public static string Snippet_DeleteConfirmFormat => Rm.GetString(nameof(Snippet_DeleteConfirmFormat))!;
     public static string Snippet_ErrorFormat       => Rm.GetString(nameof(Snippet_ErrorFormat))!;
+    public static string Snippet_Conflict          => Rm.GetString(nameof(Snippet_Conflict))!;
+    public static string Snippet_ConflictDraftCopied => Rm.GetString(nameof(Snippet_ConflictDraftCopied))!;
     public static string Snippet_FileHeader        => Rm.GetString(nameof(Snippet_FileHeader))!;
     public static string Snippet_EditHint          => Rm.GetString(nameof(Snippet_EditHint))!;
     public static string Snippet_EmptyHint         => Rm.GetString(nameof(Snippet_EmptyHint))!;

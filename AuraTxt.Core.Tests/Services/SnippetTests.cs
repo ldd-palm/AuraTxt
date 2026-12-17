@@ -268,4 +268,44 @@ public class SnippetStoreTests : IDisposable
         Store.CreateTab("abc", 0, "h");
         Assert.Equal(SnippetStore.NameError.None, Store.Validate("ABC", exceptName: "abc"));
     }
+
+    // H1: the window writes by entry index from when it loaded the file. If the file changed
+    // on disk since, that index may point at a different entry — refuse instead of guessing.
+
+    private string Seed(params string[] lines)
+    {
+        if (!File.Exists(Store.PathOf("t"))) Store.CreateTab("t", 0, "h");
+        File.WriteAllText(Store.PathOf("t"), SnippetFile.JoinLines(lines));
+        return File.ReadAllText(Store.PathOf("t"));
+    }
+
+    [Theory]
+    [InlineData("X,A,B")]   // a line inserted above (the review's repro)
+    [InlineData("B")]     // an earlier line deleted
+    [InlineData("B,A")]   // reordered
+    [InlineData("A,B,B")] // a duplicate added
+    public void Writes_RefuseWhenTheFileChangedSinceLoad(string onDiskNow)
+    {
+        Seed("A", "B");
+        var loaded = Store.ReadEntries("t")!;          // what the window shows: A, B
+        var disk = Seed(onDiskNow.Split(','));                    // an external editor changes the file
+
+        Assert.Throws<SnippetConflictException>(() => Store.SetEntry("t", 1, "B2", loaded));
+        Assert.Throws<SnippetConflictException>(() => Store.InsertEntry("t", 1, "N", loaded));
+        Assert.Throws<SnippetConflictException>(() => Store.DeleteEntry("t", 1, loaded));
+        Assert.Throws<SnippetConflictException>(() => Store.MoveEntry("t", 1, -1, loaded));
+        Assert.Equal(disk, File.ReadAllText(Store.PathOf("t")));   // file untouched
+    }
+
+    [Fact]
+    public void Writes_GoThrough_WhenOnlyCommentsOrBlankLinesChanged()
+    {
+        Seed("A", "B");
+        var loaded = Store.ReadEntries("t")!;
+        Seed(SnippetFile.CommentPrefix + " note", "A", "", "B");   // entries themselves unchanged
+
+        Store.SetEntry("t", 1, "B2", loaded);
+
+        Assert.Equal(["A", "B2"], Store.ReadEntries("t"));
+    }
 }
