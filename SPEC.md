@@ -711,6 +711,11 @@ auracfg doctor      # 退出码非 0 表示有问题（含 profile 检查：Thin
 auracfg restore     # 从 config.json.bak 恢复
 ```
 所有写操作经同一 ConfigService 持久化（带校验：删除/禁用前检查引用，hotkey 经 HotkeyValidator）。
+- **[关键] 批量写操作都用 `SaveWithBackup`**（与 TUI 一致），`auracfg restore` 才有 `.bak` 可恢复。
+- **`provider --set` 是整体替换**（模型列表只剩 `--model` 给的那个）：替换前用 `ConfigRoot.ActionsBrokenByReplacing` 检查，会让在用 action 失去模型的一律拒绝（退出码 2，列出 action）——否则绕过了 `--delete-model` 的引用保护（M1）。替换已有 provider 时保留其 `AdapterType`（没有 flag 能设它）。
+- **同一 provider 内模型名唯一**（`ProviderConfig.HasModel`，CLI `--add-model` 与 TUI 两处添加入口都拒绝重名；doctor 报告已存在的重名）——引用格式 `providerId/TargetModel` 只能指到第一条，按名删除会把同名的全删掉（M2）。
+- **`settings --set` 先校验后保存**：任一选项解析失败（含 `NaN`、拼错的开关值）就报错退出 1，什么都不写；开关类接受 `on/off` 与 `true/false`（`AppSettings.TryParseSwitch`，与 `--show` 输出一致）（M3）。
+- **`profile --new --base` 的基础 profile 必须存在**，否则退出 2、不写文件——拼错曾生成优先级 90 的 `*` 规则，抢走所有模型的匹配（M4）。
 
 ## 12. 构建、测试与发布
 

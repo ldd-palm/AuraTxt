@@ -108,4 +108,51 @@ public class ConfigRootTests
     [InlineData(-1, false)]
     public void IsValidFontSize(int size, bool expected)
         => Assert.Equal(expected, AppSettings.IsValidFontSize(size));
+
+    // M1: replacing a provider (auracfg provider --set) must not strand actions.
+    [Fact]
+    public void ActionsBrokenByReplacing_ListsActionsWhoseModelDisappears()
+    {
+        var cfg = CfgWithDisabledModel();
+        cfg.Actions.Add(new ActionItem { Id = "keeps", ModelId = "acme/fast-1" });
+        cfg.Actions.Add(new ActionItem { Id = "loses", ModelId = "acme/slow-1" });
+        cfg.Actions.Add(new ActionItem { Id = "other", ModelId = "default/Google_Translate" });
+        var replacement = new ProviderConfig { Models = [new ModelEntry { TargetModel = "fast-1" }] };
+
+        Assert.Equal(["loses"], cfg.ActionsBrokenByReplacing("acme", replacement).Select(a => a.Id));
+        Assert.Empty(cfg.ActionsBrokenByReplacing("new-provider", replacement));
+    }
+
+    // M2: one model name per provider (refs are providerId/TargetModel, so a twin is unreachable).
+    [Fact]
+    public void HasModel_IsPerProvider()
+    {
+        var cfg = CfgWithDisabledModel();
+        Assert.True(cfg.Models["acme"].HasModel("fast-1"));
+        Assert.False(cfg.Models["acme"].HasModel("Google_Translate"));
+        Assert.Equal(["fast-1"], new ProviderConfig
+        {
+            Models = [new() { TargetModel = "fast-1" }, new() { TargetModel = "fast-1" }, new() { TargetModel = "b" }]
+        }.DuplicateModels());
+    }
+
+    // M3: settings --show prints on/off, so --set must accept it back.
+    [Theory]
+    [InlineData("true", true)]
+    [InlineData("on", true)]
+    [InlineData("ON", true)]
+    [InlineData("false", false)]
+    [InlineData("off", false)]
+    public void TryParseSwitch_AcceptsTrueFalseOnOff(string input, bool expected)
+    {
+        Assert.True(AppSettings.TryParseSwitch(input, out var value));
+        Assert.Equal(expected, value);
+    }
+
+    [Theory]
+    [InlineData("yes")]
+    [InlineData("of")]
+    [InlineData("")]
+    public void TryParseSwitch_RejectsAnythingElse(string input)
+        => Assert.False(AppSettings.TryParseSwitch(input, out _));
 }

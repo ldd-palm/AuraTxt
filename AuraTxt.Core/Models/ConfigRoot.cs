@@ -27,6 +27,14 @@ public class ConfigRoot
         return Actions.Where(a => a.ModelId == modelRef).ToList();
     }
 
+    /// Actions that resolve today but wouldn't if provider `providerId` were replaced by
+    /// `replacement` (auracfg provider --set rebuilds the whole provider).
+    public List<ActionItem> ActionsBrokenByReplacing(string providerId, ProviderConfig replacement) =>
+        Actions.Where(a => a.ModelId.StartsWith(providerId + "/", StringComparison.Ordinal)
+                        && ResolveModel(a.ModelId) is not null
+                        && !replacement.HasModel(a.ModelId[(providerId.Length + 1)..]))
+               .ToList();
+
     /// Renames a model's TargetModel and repoints every action that used the old name, so a
     /// rename can't leave dangling refs. Returns how many actions were updated.
     public int RenameModel(string providerId, string oldTarget, string newTarget)

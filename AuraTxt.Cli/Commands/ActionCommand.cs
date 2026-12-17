@@ -82,7 +82,7 @@ public class ActionCommand(ConfigService config)
             cfg.Actions[idx]  = item;
         }
         else cfg.Actions.Add(item);
-        config.Save(cfg);
+        config.SaveWithBackup(cfg);
         Console.WriteLine($"✓ Action '{id}' saved");
         DownloadIconIfNeeded(item.Icon);
         return 0;
@@ -117,7 +117,7 @@ public class ActionCommand(ConfigService config)
         if (opts.TryGetValue("enabled",     out var en)) item.Enabled      = en == "true";
         if (opts.TryGetValue("order",       out var or) && int.TryParse(or, out var ov)) item.Order = ov;
 
-        config.Save(cfg);
+        config.SaveWithBackup(cfg);
         Console.WriteLine($"✓ Action '{id}' updated");
         if (opts.ContainsKey("icon")) DownloadIconIfNeeded(item.Icon);
         return 0;
@@ -133,7 +133,7 @@ public class ActionCommand(ConfigService config)
         if (item.IsSystem) return Err($"Cannot delete system action '{id}'", 2);
 
         cfg.Actions.RemoveAll(a => a.Id == id);
-        config.Save(cfg);
+        config.SaveWithBackup(cfg);
         Console.WriteLine("✓ Deleted");
         return 0;
     }

@@ -122,6 +122,7 @@ public class ModelPlatformPage : PageBase
         {
             var tm2 = app.Renderer.AskOrCancel("Model ID");
             if (tm2 is null) break;
+            if (provider.HasModel(tm2)) { Console.WriteLine($"  Model '{tm2}' is already in this provider."); continue; }
             var al2 = app.Renderer.AskOrCancel("Alias", tm2);
             if (al2 is null) break;
             if (string.IsNullOrWhiteSpace(al2)) al2 = tm2;

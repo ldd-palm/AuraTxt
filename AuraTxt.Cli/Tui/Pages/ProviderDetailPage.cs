@@ -106,6 +106,7 @@ public class ProviderDetailPage(string providerId) : PageBase
             case "A":
                 var tm = app.Renderer.AskOrCancel("Model ID (e.g. gpt-4o)");
                 if (string.IsNullOrWhiteSpace(tm)) break;
+                if (p.HasModel(tm)) { app.Renderer.SetNotice($"Model '{tm}' already exists in this provider.", NoticeKind.Error); break; }
                 var al = app.Renderer.AskOrCancel("Alias", tm);
                 if (al is null) break;
                 if (string.IsNullOrWhiteSpace(al)) al = tm;

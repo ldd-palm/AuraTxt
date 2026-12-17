@@ -41,19 +41,31 @@ public class SettingsCommand(ConfigService config)
     {
         var cfg = config.Load();
         var s   = cfg.Settings;
-        if (opts.TryGetValue("font-size", out var fs) && int.TryParse(fs, out var fsi))
+        // Every option is validated before anything is saved (Save runs only at the end), so
+        // a bad value exits 1 with nothing written — never a silent "Settings saved".
+        int Bad(string option, string value, string expected)
         {
-            if (!AppSettings.IsValidFontSize(fsi))
-            {
-                Console.WriteLine($"✗ Invalid --font-size: {fsi} (must be greater than 0)");
-                return 1;
-            }
+            Console.WriteLine($"✗ Invalid --{option}: \"{value}\" ({expected})");
+            return 1;
+        }
+        if (opts.TryGetValue("font-size", out var fs))
+        {
+            if (!int.TryParse(fs, out var fsi) || !AppSettings.IsValidFontSize(fsi))
+                return Bad("font-size", fs, "a whole number greater than 0");
             s.FontSize = fsi;
         }
-        if (opts.TryGetValue("opacity",   out var op) && double.TryParse(op, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var opd))
+        if (opts.TryGetValue("opacity", out var op))
+        {
+            if (!double.TryParse(op, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var opd)
+                || !double.IsFinite(opd))
+                return Bad("opacity", op, "a number from 0.1 to 1.0");
             s.ResultWindowOpacity = Math.Clamp(opd, 0.1, 1.0);
-        if (opts.TryGetValue("delay-ms",  out var dm) && int.TryParse(dm, out var dmi))
+        }
+        if (opts.TryGetValue("delay-ms", out var dm))
+        {
+            if (!int.TryParse(dm, out var dmi)) return Bad("delay-ms", dm, "a whole number of milliseconds");
             s.MenuTriggerDelayMs = Math.Max(0, dmi);
+        }
         if (opts.TryGetValue("target-lang", out var tl) && !string.IsNullOrWhiteSpace(tl))
             s.TargetLanguage = tl.Trim();
         if (opts.TryGetValue("theme", out var th) && !string.IsNullOrWhiteSpace(th))
@@ -64,14 +76,26 @@ public class SettingsCommand(ConfigService config)
             s.PromptEditor = pe.Trim();
         if (opts.TryGetValue("config-editor", out var ce))
             s.ConfigEditor = ce.Trim();
-        if (opts.TryGetValue("terminal-console", out var tc) && bool.TryParse(tc, out var tcb))
+        if (opts.TryGetValue("terminal-console", out var tc))
+        {
+            if (!AppSettings.TryParseSwitch(tc, out var tcb)) return Bad("terminal-console", tc, "on/off or true/false");
             s.TerminalUseConsoleWindow = tcb;
-        if (opts.TryGetValue("auto-close", out var ac) && bool.TryParse(ac, out var acb))
+        }
+        if (opts.TryGetValue("auto-close", out var ac))
+        {
+            if (!AppSettings.TryParseSwitch(ac, out var acb)) return Bad("auto-close", ac, "on/off or true/false");
             s.AutoCloseOnUnfocus = acb;
-        if (opts.TryGetValue("clipboard-history", out var chv) && bool.TryParse(chv, out var chb))
+        }
+        if (opts.TryGetValue("clipboard-history", out var chv))
+        {
+            if (!AppSettings.TryParseSwitch(chv, out var chb)) return Bad("clipboard-history", chv, "on/off or true/false");
             s.ClipboardHistoryEnabled = chb;
-        if (opts.TryGetValue("clipboard-size", out var cs) && int.TryParse(cs, out var csi))
+        }
+        if (opts.TryGetValue("clipboard-size", out var cs))
+        {
+            if (!int.TryParse(cs, out var csi)) return Bad("clipboard-size", cs, $"a whole number from 1 to {AppSettings.ClipboardHistoryMaxSize}");
             s.ClipboardHistorySize = Math.Clamp(csi, 1, AppSettings.ClipboardHistoryMaxSize);
+        }
         if (opts.TryGetValue("clipboard-plain-key", out var cp))
         {
             var match = AppSettings.ClipboardPlainTextKeys.FirstOrDefault(k => k.Equals(cp.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -135,7 +159,7 @@ public class SettingsCommand(ConfigService config)
                 s.ForcePopupDoubleTapKey = HotkeyValidator.Canonical(fp);
             }
         }
-        config.Save(cfg);
+        config.SaveWithBackup(cfg);
         Console.WriteLine("✓ Settings saved");
         return 0;
     }
@@ -143,7 +167,7 @@ public class SettingsCommand(ConfigService config)
     private static int PrintHelp()
     {
         Console.WriteLine("auracfg settings --show");
-        Console.WriteLine("auracfg settings --set [--font-size <n>] [--opacity <0-1>] [--delay-ms <n>] [--target-lang <code>] [--theme <id>] [--voice <name>] [--prompt-editor <exe>] [--config-editor <exe>] [--terminal-console true|false] [--force-popup-key <combo>|none] [--auto-close true|false] [--clipboard-history true|false] [--clipboard-hotkey <combo>|none] [--clipboard-size <1-100>] [--clipboard-plain-key Shift+Enter|Ctrl+Enter|Alt+Enter]");
+        Console.WriteLine("auracfg settings --set [--font-size <n>] [--opacity <0-1>] [--delay-ms <n>] [--target-lang <code>] [--theme <id>] [--voice <name>] [--prompt-editor <exe>] [--config-editor <exe>] [--terminal-console on|off] [--force-popup-key <combo>|none] [--auto-close on|off] [--clipboard-history on|off] [--clipboard-hotkey <combo>|none] [--clipboard-size <1-100>] [--clipboard-plain-key Shift+Enter|Ctrl+Enter|Alt+Enter]");
         return 1;
     }
 }
