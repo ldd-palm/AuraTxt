@@ -74,7 +74,9 @@ public class HotkeyService
 
     private async Task FireActionAsync(ActionItem action)
     {
-        AppState.SourceWindowHandle = ClipboardService.CaptureSourceWindow();
+        // Local, before the first await: a second hotkey firing while this one is still
+        // capturing text must not swap which window this action pastes back into (H3).
+        var sourceHwnd = ClipboardService.CaptureSourceWindow();
         var cfg  = _config.Load();
         var text = await ClipboardService.GetSelectedTextAsync(50);
         if (string.IsNullOrWhiteSpace(text)) return;
@@ -87,10 +89,10 @@ public class HotkeyService
         }
 
         await Application.Current.Dispatcher.InvokeAsync(() =>
-            ShowResultFor(action, text, cfg));
+            ShowResultFor(action, text, cfg, sourceHwnd));
     }
 
-    public static void ShowResultFor(ActionItem action, string selectedText, ConfigRoot cfg)
+    public static void ShowResultFor(ActionItem action, string selectedText, ConfigRoot cfg, IntPtr sourceHwnd)
     {
         AppState.MarkActionTaken();
 
@@ -101,7 +103,7 @@ public class HotkeyService
         {
             _ = Task.Run(async () =>
             {
-                try { await ClipboardPasteService.RunAsync(AppState.SourceWindowHandle, cfg.Settings.PasteUseClipboardHistory); }
+                try { await ClipboardPasteService.RunAsync(sourceHwnd, cfg.Settings.PasteUseClipboardHistory); }
                 catch (Exception ex) { LogService.Error("Clipboard paste failed", ex); }
             });
             return;
@@ -126,9 +128,9 @@ public class HotkeyService
         }
 
         if (action.IsInteractive)
-            new InteractiveWindow(action, selectedText, cfg).Show();
+            new InteractiveWindow(action, selectedText, cfg, sourceHwnd).Show();
         else
-            new ResultWindow(action, selectedText, cfg).Show();
+            new ResultWindow(action, selectedText, cfg, sourceHwnd).Show();
     }
 
     private static bool TryParseHotkey(string hotkey, out Key key, out ModifierKeys mods)

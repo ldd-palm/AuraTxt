@@ -259,11 +259,17 @@ public static class ClipboardService
     /// Bounded and retried like every other clipboard access here (another listener —
     /// Windows' own clipboard history, Ditto — often opens the clipboard at this very
     /// moment, right after the change notification).
-    public static async Task<ClipboardHistoryEntry?> ReadForHistoryAsync()
+    /// `expectedSeq` is the change this read is for. If the clipboard moves on before or
+    /// during a read (e.g. a retry lands on AuraTxt's own selection-capture Ctrl+C), the
+    /// result belongs to a different change — discard it; that change gets its own
+    /// notification. This also keeps an older, retried read from landing above a newer one (M5).
+    public static async Task<ClipboardHistoryEntry?> ReadForHistoryAsync(uint expectedSeq)
     {
         for (int attempt = 0; attempt < 3; attempt++)
         {
+            if (GetClipboardSequenceNumber() != expectedSeq) return null;
             var read = await RunOnThrowawayStaThreadAsync(ReadHistoryEntry, StaCallTimeoutMs);
+            if (GetClipboardSequenceNumber() != expectedSeq) return null;
             if (read is not null) return read.Entry; // null = threw or timed out → retry
             await Task.Delay(50);
         }
@@ -415,7 +421,16 @@ public static class ClipboardService
         try
         {
             if (!await setClipboard()) return; // couldn't set clipboard — don't paste stale content
+            // Sequence number of our write. TryFocusWindowAsync waits 150 ms; if another app
+            // copies something meanwhile, Ctrl+V would paste *that* into the target — and
+            // overwrite nothing of ours we could restore. Check right before sending (H2).
+            var ourSeq = GetClipboardSequenceNumber();
             if (!await TryFocusWindowAsync(hwnd, what)) return;
+            if (GetClipboardSequenceNumber() != ourSeq)
+            {
+                LogService.Error($"{what}: clipboard changed by another app before paste; not pasting");
+                return;
+            }
             keybd_event(VK_CONTROL, 0, 0,              AuraExtraInfo);
             keybd_event(0x56,       0, 0,              AuraExtraInfo);  // V
             keybd_event(0x56,       0, KEYEVENTF_KEYUP, AuraExtraInfo);
