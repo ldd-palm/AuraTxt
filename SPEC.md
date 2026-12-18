@@ -787,6 +787,16 @@ gh release create vX.Y AuraTXT.zip AuraTXT_self_contained.zip --title "AuraTxt v
 
 **收尾**：因为 zip 文件名不再带版本号，`README.md` 的 Download 链接指向 `releases/latest/download/AuraTXT.zip`/`AuraTXT_self_contained.zip`，不需要每次发布都改——只有版本号描述文字本身变了才需要动 README.md；**[关键] 打包顺序：先自包含版、后框架依赖版**，上传完成后 **`publish/release` 里保留框架依赖版的 `AuraTxt.exe`/`auracfg.exe`**（pdb 已删）——维护者直接在本机从这里运行；只清理 `publish/staging/` 和根目录下的 `AuraTXT*.zip`。（反过来先框架依赖后自包含的话，最后留在目录里的是 ~70MB 的自包含 exe 和一堆 `*_cor3.dll`，不适合本机日常使用。）
 
+### 12.5 GitHub Actions 自动构建（`.github/workflows/release.yml`）
+
+为 SignPath Foundation 免费代码签名做准备（它只签由 CI 从公开源码构建出的文件），打包已可在 GitHub 的干净 Windows 机器上完成：
+
+- **触发**：推送 `vX.Y` tag → 测试 + 先自包含后框架依赖两次发布 + 打包 + 创建 **草稿** Release（附两个 zip，说明需手写后再发布）；推送到 `ci/**` 分支或手动运行 → 只把两个 zip 作为 workflow artifact 上传，不发布。
+- **[关键] 包内容只来自仓库里受版本控制的文件**：构建产物（去掉 `.pdb`）+ `readme.txt` + `release-assets/`（默认 `config.json`——**API Key 全部清空**、`prompts/`、`themes/`、`icons/`）+ 从 `AuraTxt.Core/Profiles/` 生成的 `profiles/`（`*.json` 原样、`*.md.template` 去掉 `.template`）。`publish/release/` 仍是维护者本机运行用的目录，**不再是发布包的来源**；改默认提示词、主题、图标、默认配置要改 `release-assets/`。
+- 两种模式发布到各自的目录（`out/sc`、`out/fd`），不存在本机同目录切换 `--self-contained` 时 SDK 误删数据文件的问题。
+- 与 v3.4 手工包逐文件比对过：差异只有 config.json 的 API Key 被清空、profiles/README.md 换成仓库里的最新版、去掉了手工包里误带的 `README - Copy.md`。
+- **后续**：申请到 SignPath 后，在打包前插入签名步骤（提交未签名 exe → 维护者在 SignPath 网页确认 → 用签好名的 exe 打包）。
+
 ## 13. 测试要求（xunit）
 
 至少覆盖：
