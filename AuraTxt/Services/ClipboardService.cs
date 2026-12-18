@@ -415,7 +415,16 @@ public static class ClipboardService
         try
         {
             if (!await setClipboard()) return; // couldn't set clipboard — don't paste stale content
+            // Sequence number of our write. TryFocusWindowAsync waits 150 ms; if another app
+            // copies something meanwhile, Ctrl+V would paste *that* into the target — and
+            // overwrite nothing of ours we could restore. Check right before sending (H2).
+            var ourSeq = GetClipboardSequenceNumber();
             if (!await TryFocusWindowAsync(hwnd, what)) return;
+            if (GetClipboardSequenceNumber() != ourSeq)
+            {
+                LogService.Error($"{what}: clipboard changed by another app before paste; not pasting");
+                return;
+            }
             keybd_event(VK_CONTROL, 0, 0,              AuraExtraInfo);
             keybd_event(0x56,       0, 0,              AuraExtraInfo);  // V
             keybd_event(0x56,       0, KEYEVENTF_KEYUP, AuraExtraInfo);

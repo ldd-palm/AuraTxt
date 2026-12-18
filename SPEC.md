@@ -287,7 +287,7 @@ ActionProcessed LastProcessedText=T   SelectionActioned=true
 
 底层是一个共享的私有辅助方法 `RetryClipboardOpAsync(Action, maxAttempts=8, delayMs=30)`：失败时 `await Task.Delay(delayMs)` 后重试，最多 8 次（约 240ms 硬上限），成功则立即返回 `true`；全部失败返回 `false`。`TrySetTextAsync(text)` 就是 `RetryClipboardOpAsync(() => Clipboard.SetText(text))`；§5.5 `TryClipboardCoreAsync` 的 `finally` 恢复逻辑（`SetDataObject`/`Clear()`）复用同一个辅助方法——两处需要的都是"这次剪贴板操作可能因为锁被占用而抛 `CLIPBRD_E_CANT_OPEN`，重试几次基本都能过"，没必要各写一份轮询循环。`TrySetTextAsync` 的调用方：
 - **ResultWindow/InteractiveWindow 的 Copy 按钮**（`CopyBtn_Click`）：成功后调用 `FlashCopyFeedback()`——按钮 `Content` 从 📋 短暂换成 ✅、`Task.Delay(700)` 后换回，给用户一个看得见的成功确认，不再靠"沉默=可能失败"去猜。
-- **`ReplaceInSourceWindowAsync`**（Replace 按钮/热键共用）：`TrySetTextAsync` 返回 `false` 时直接 `return`，不再往下执行 `SetForegroundWindow`+模拟 Ctrl+V——避免把剪贴板里的旧内容粘贴进源窗口（写入都没成功，粘贴的就是错的/过期的数据）。写入成功后 **[关键]** 先检查 `SetForegroundWindow(hwnd)` 的返回值——Windows 的前台窗口锁定规则有时会静默拒绝这次请求（例如源窗口属于提权进程），拒绝时直接记日志返回，不再往下发按键（否则会打到当前真正持有前台焦点的随便什么窗口）；`Task.Delay(150ms)` 之后**再复核一次** `GetForegroundWindow() == hwnd`，确认焦点真的还在目标窗口上才发送模拟 Ctrl+V。
+- **`ReplaceInSourceWindowAsync`**（Replace 按钮/热键共用）：`TrySetTextAsync` 返回 `false` 时直接 `return`，不再往下执行 `SetForegroundWindow`+模拟 Ctrl+V——避免把剪贴板里的旧内容粘贴进源窗口（写入都没成功，粘贴的就是错的/过期的数据）。写入成功后 **[关键]** 先检查 `SetForegroundWindow(hwnd)` 的返回值——Windows 的前台窗口锁定规则有时会静默拒绝这次请求（例如源窗口属于提权进程），拒绝时直接记日志返回，不再往下发按键（否则会打到当前真正持有前台焦点的随便什么窗口）；`Task.Delay(150ms)` 之后**再复核一次** `GetForegroundWindow() == hwnd`，确认焦点真的还在目标窗口上才发送模拟 Ctrl+V。**[关键] 还要复核剪贴板序列号（H2）**：写入成功后立即记下 `GetClipboardSequenceNumber()`，发送 Ctrl+V 前再比一次——这 150ms 里别的程序复制了东西的话，窗口虽然对、粘进去的却是别人的内容，此时放弃粘贴并记日志（不覆盖对方较新的复制）。历史粘贴（`PasteHistoryEntryAsync`）走同一个 `PasteIntoWindowAsync`。
 
 ### 5.6 全局热键（HotkeyService）
 
