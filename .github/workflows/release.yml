@@ -1,0 +1,89 @@
+# Builds both release packages on a clean Windows runner (SPEC.md §12).
+#
+#   push a tag vX.Y          → test, build, zip, and create a DRAFT GitHub Release with both zips
+#                              (write the notes and publish it by hand)
+#   push to a ci/** branch,  → test, build, zip, upload the zips as workflow artifacts only
+#   or run manually            (nothing is released)
+#
+# Package contents are assembled only from tracked files: the build output, readme.txt,
+# release-assets/ (default config.json without API keys, prompts, themes, icons) and the
+# profiles generated from AuraTxt.Core/Profiles. Each mode publishes to its own folder, so
+# the SDK's stale-output cleanup on a --self-contained switch can't touch anything else.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+    branches: ['ci/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write   # create the draft release on tags
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Test
+        run: dotnet test AuraTxt.Core.Tests/AuraTxt.Core.Tests.csproj -c Release
+
+      # Self-contained first, then framework-dependent (same order as the manual release).
+      - name: Publish self-contained
+        run: |
+          foreach ($p in 'AuraTxt/AuraTxt.csproj', 'AuraTxt.Cli/AuraTxt.Cli.csproj') {
+            dotnet publish $p -c Release -r win-x64 --self-contained true `
+              -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o out/sc
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+
+      - name: Publish framework-dependent
+        run: |
+          foreach ($p in 'AuraTxt/AuraTxt.csproj', 'AuraTxt.Cli/AuraTxt.Cli.csproj') {
+            dotnet publish $p -c Release -r win-x64 --self-contained false `
+              -p:PublishSingleFile=true -o out/fd
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+
+      - name: Stage and zip
+        run: |
+          function Pack($bin, $zip) {
+            $root = "stage/$zip/AuraTXT"
+            New-Item -ItemType Directory -Force $root | Out-Null
+            Get-ChildItem $bin -File | Where-Object Extension -ne '.pdb' | Copy-Item -Destination $root
+            Copy-Item readme.txt $root
+            Copy-Item release-assets/* $root -Recurse
+            $profiles = New-Item -ItemType Directory -Force "$root/profiles"
+            Copy-Item AuraTxt.Core/Profiles/*.json $profiles
+            Get-ChildItem AuraTxt.Core/Profiles/*.md.template |
+              ForEach-Object { Copy-Item $_ (Join-Path $profiles ($_.Name -replace '\.template$', '')) }
+            Compress-Archive -Path $root -DestinationPath "$zip.zip"
+            "$zip.zip: $((Get-Item "$zip.zip").Length) bytes"
+          }
+          Pack out/sc AuraTXT_self_contained
+          Pack out/fd AuraTXT
+          (Get-Item stage/AuraTXT/AuraTXT/AuraTxt.exe).VersionInfo.ProductVersion
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AuraTXT-packages
+          path: |
+            AuraTXT.zip
+            AuraTXT_self_contained.zip
+
+      - name: Draft release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME AuraTXT.zip AuraTXT_self_contained.zip `
+            --draft --title "AuraTxt $env:GITHUB_REF_NAME" `
+            --notes "Built by GitHub Actions from $env:GITHUB_SHA. Replace this with the release notes, then publish."
