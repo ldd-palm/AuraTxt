@@ -1,5 +1,5 @@
 ====================================================================
- AuraTxt v3.3
+ AuraTxt v3.4
  A portable, highly customizable AI text assistant for Windows
 ====================================================================
 
@@ -48,21 +48,28 @@ WHAT YOU GET
   About window)
 
 --------------------------------------------------------------------
-WHAT'S NEW IN v3.3
+WHAT'S NEW IN v3.4
 --------------------------------------------------------------------
-- Edit the prompt on the fly and just say what you want: in a
-  result window press P, replace the prompt with e.g. "explain the
-  selected text", and click Generate -- the highlighted text is
-  attached automatically even if the prompt doesn't mention it
-- Saving an edited prompt now confirms it: the window title shows
-  "Prompt saved" for a moment
-- The reminder at the end of the built-in prompts no longer names
-  a specific task, so changing just the task line (proofread ->
-  explain) no longer contradicts it. Existing installs keep their
-  own prompts; compare with this zip's prompts\ folder
-- auracfg: the UI Language option is now labelled "UI Language
-  (AuraTxt)" -- it switches AuraTxt's windows and tray menu;
-  auracfg itself stays in English
+A reliability release -- fixes found in a full code review:
+- Snippet tabs: "Insert Below" on the last entry can be saved
+  again; an entry starting with --//-- no longer disappears after
+  saving; if the tab's file was changed by another program while
+  the window was open, AuraTxt no longer overwrites the wrong entry
+  (it reloads and puts your edit on the clipboard)
+- An empty AI response now shows "(No result received)" instead of
+  staying on "Processing...", and Replace is only available once
+  real text has arrived
+- Replace / history paste won't paste something another app copied
+  in the split second before the paste, and two actions fired at
+  almost the same time each paste back into their own window
+- A profile with an empty strip-pattern tag can no longer hang a
+  request
+- auracfg: "provider --set" no longer removes models that actions
+  still use; duplicate model names are refused; settings accept
+  on/off and reject invalid values without saving anything;
+  "profile --new" with an unknown --base fails instead of creating
+  a catch-all profile; command-line changes now keep a
+  config.json.bak, so "auracfg restore" works
 
 --------------------------------------------------------------------
 QUICK START
