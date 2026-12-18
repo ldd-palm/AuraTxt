@@ -57,6 +57,7 @@
   <data name="Snippet_NameExists" xml:space="preserve"><value>Ya existe una pestaña con este nombre.</value></data>
   <data name="Snippet_DeleteConfirmFormat" xml:space="preserve"><value>¿Eliminar la pestaña &quot;{0}&quot;? Su archivo {1} se moverá a la Papelera de reciclaje.</value></data>
   <data name="Snippet_ErrorFormat" xml:space="preserve"><value>La operación falló: {0}</value></data>
+  <data name="Paste_FailedCopied" xml:space="preserve"><value>No se pudo pegar automáticamente. El texto está en el portapapeles: pulsa Ctrl+V para pegarlo.</value></data>
   <data name="Common_NoResult" xml:space="preserve"><value>(No se recibió ningún resultado)</value></data>
   <data name="Snippet_Conflict" xml:space="preserve"><value>El archivo de esta pestaña se modificó fuera de AuraTxt, así que no se guardó nada. Se ha recargado la lista.</value></data>
   <data name="Snippet_ConflictDraftCopied" xml:space="preserve"><value>Lo que estabas editando se ha copiado al portapapeles.</value></data>

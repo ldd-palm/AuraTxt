@@ -377,7 +377,7 @@ public static class ClipboardService
     public static Task ReplaceInSourceWindowAsync(IntPtr hwnd, string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return Task.CompletedTask;
-        return PasteIntoWindowAsync(hwnd, () => TrySetTextAsync(text), "Replace");
+        return PasteIntoWindowAsync(hwnd, () => TrySetTextAsync(text), text, "Replace");
     }
 
     /// Clipboard-history paste: the entry's text plus its rich formats, or (plainText) the
@@ -390,7 +390,14 @@ public static class ClipboardService
             if (!plainText)
                 foreach (var (format, value) in entry.Formats) obj.SetData(format, value, false);
             System.Windows.Clipboard.SetDataObject(obj, true);
-        })), "History paste");
+        })), entry.Text, "History paste");
+
+    /// Current clipboard text, or null (no text / clipboard busy).
+    private static Task<string?> ReadTextAsync() => ClipboardWorkerThread.InvokeAsync(() =>
+    {
+        try { return Task.FromResult(System.Windows.Clipboard.ContainsText() ? System.Windows.Clipboard.GetText() : null); }
+        catch { return Task.FromResult<string?>(null); }
+    });
 
     /// Brings `hwnd` to the foreground and confirms it is still there 150ms later. Every
     /// path that injects keys into another window must pass this first: if the switch is
@@ -414,7 +421,7 @@ public static class ClipboardService
 
     /// Puts content on the clipboard (`setClipboard`), brings `hwnd` back to the foreground
     /// and sends it Ctrl+V. The write is AuraTxt's own, so it's kept out of the history.
-    private static async Task PasteIntoWindowAsync(IntPtr hwnd, Func<Task<bool>> setClipboard, string what)
+    private static async Task PasteIntoWindowAsync(IntPtr hwnd, Func<Task<bool>> setClipboard, string text, string what)
     {
         if (hwnd == IntPtr.Zero) return;
         BeginOwnWrite();
@@ -422,13 +429,23 @@ public static class ClipboardService
         {
             if (!await setClipboard()) return; // couldn't set clipboard — don't paste stale content
             // Sequence number of our write. TryFocusWindowAsync waits 150 ms; if another app
-            // copies something meanwhile, Ctrl+V would paste *that* into the target — and
-            // overwrite nothing of ours we could restore. Check right before sending (H2).
+            // copies something meanwhile, Ctrl+V would paste *that* into the target. Check
+            // right before sending (H2) — but a changed number with our text still on the
+            // clipboard is fine: VM shared clipboards and sync tools write the same content
+            // back on every change, which would otherwise make every paste fail.
             var ourSeq = GetClipboardSequenceNumber();
-            if (!await TryFocusWindowAsync(hwnd, what)) return;
-            if (GetClipboardSequenceNumber() != ourSeq)
+            var ok = await TryFocusWindowAsync(hwnd, what);
+            if (ok && GetClipboardSequenceNumber() != ourSeq && await ReadTextAsync() != text)
             {
                 LogService.Error($"{what}: clipboard changed by another app before paste; not pasting");
+                ok = false;
+            }
+            if (!ok)
+            {
+                // The caller has already closed its window, so the text would be lost
+                // silently: leave it on the clipboard and tell the user to paste it.
+                await setClipboard();
+                TrayIconManager.Notify(AuraTxt.Resources.Strings.Paste_FailedCopied, H.NotifyIcon.Core.NotificationIcon.Warning);
                 return;
             }
             keybd_event(VK_CONTROL, 0, 0,              AuraExtraInfo);

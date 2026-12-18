@@ -57,6 +57,7 @@
   <data name="Snippet_NameExists" xml:space="preserve"><value>已有同名的 Tab。</value></data>
   <data name="Snippet_DeleteConfirmFormat" xml:space="preserve"><value>删除 Tab「{0}」？对应的文件 {1} 将被移到回收站。</value></data>
   <data name="Snippet_ErrorFormat" xml:space="preserve"><value>操作失败：{0}</value></data>
+  <data name="Paste_FailedCopied" xml:space="preserve"><value>未能自动粘贴，内容已放在剪贴板，请按 Ctrl+V 手动粘贴。</value></data>
   <data name="Common_NoResult" xml:space="preserve"><value>（未收到结果）</value></data>
   <data name="Snippet_Conflict" xml:space="preserve"><value>此 Tab 的文件已在外部被修改，本次未保存，列表已重新加载。</value></data>
   <data name="Snippet_ConflictDraftCopied" xml:space="preserve"><value>你正在编辑的内容已复制到剪贴板。</value></data>

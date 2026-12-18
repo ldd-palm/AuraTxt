@@ -27,9 +27,18 @@ public class TrayIconManager : IDisposable
     private static readonly System.Windows.Media.SolidColorBrush UpdateHintBrush =
         new(System.Windows.Media.Color.FromRgb(0x25, 0x63, 0xEB));
 
+    /// The app's single tray icon, for services that need to tell the user something.
+    private static TrayIconManager? _current;
+
+    /// Shows a tray notification (any thread). No-op before the tray exists.
+    public static void Notify(string message, NotificationIcon icon = NotificationIcon.Info) =>
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+            _current?._icon.ShowNotification("AuraTxt", message, icon));
+
     public TrayIconManager(ConfigService config, Action onReload, Action onExit, Action? onToggleMonitor = null,
         ClipboardHistoryService? clipHistory = null)
     {
+        _current = this;
         _config = config;
         _icon = new TaskbarIcon
         {
