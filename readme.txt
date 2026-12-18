@@ -70,6 +70,13 @@ A reliability release -- fixes found in a full code review:
   "profile --new" with an unknown --base fails instead of creating
   a catch-all profile; command-line changes now keep a
   config.json.bak, so "auracfg restore" works
+- If Replace or a history paste can't go through (the target app
+  wouldn't take focus, or the clipboard changed), the text is put
+  back on the clipboard and a tray notice asks you to press Ctrl+V
+  -- the result is never lost silently
+- Snippet tab files drop blank lines at the start and end each time
+  they're saved (e.g. the 20 empty slots old files still carry);
+  blank lines between entries are kept
 
 --------------------------------------------------------------------
 QUICK START
