@@ -144,7 +144,7 @@ class ActionItem {
 - 路径：`AppContext.BaseDirectory/config.json`；构造函数可注入自定义路径（测试用）。
 - `Load()`：
   1. 文件不存在 → 生成默认并保存。
-  2. **mtime 缓存**：静态 `Dictionary<path,(mtime,jsonText)>` + lock；`File.GetLastWriteTimeUtc` 未变则直接用缓存文本，**反序列化仍每次执行**（每个调用方拿到独立可变对象）。
+  2. **mtime 缓存**：静态 `Dictionary<path,(mtime,jsonText)>` + lock；`File.GetLastWriteTimeUtc` 未变则直接用缓存文本，**反序列化仍每次执行**（每个调用方拿到独立可变对象）。**[关键] 本进程每次写入（`Save`/`Restore`）后都把该文件从缓存里移除**——同一个系统时钟刻度（1–15ms）内的两次写入 mtime 相同，缓存会继续返回旧内容（GitHub Actions 的快机器上 `Restore_RestoresFromBak` 因此失败过）。跨进程在同一刻度内连续写入理论上仍可能读到旧内容，概率极低，未处理。
   3. IOException（另一进程写入中）→ 重试最多 3 次，间隔 100ms。
   4. **系统 action 迁移守卫**：反序列化后调用 `EnsureSystemAction(cfg, id, name, icon, hotkey)` 补全缺失的内置 system action（copy/speech/google）。仅注入内存，不写盘——保证老版本 config.json 升级后也能看到新系统 action，同时不污染文件（用户可通过 auracfg Save 持久化）。
   5. **内置模型迁移守卫**：同理调用 `EnsureBuiltinModel(cfg, targetModel, alias)` 补全 `Models["default"]` 中缺失的内置模型（如 `Terminal`）；`Models["default"]` 本身不存在时一并创建。同样仅注入内存，不写盘。

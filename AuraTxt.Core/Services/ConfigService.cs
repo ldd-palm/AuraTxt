@@ -87,6 +87,15 @@ public class ConfigService
         var tmp = _path + ".tmp";
         File.WriteAllText(tmp, JsonSerializer.Serialize(config, JsonOpts));
         File.Move(tmp, _path, overwrite: true);
+        ForgetCached();
+    }
+
+    /// Drops this file from Load's mtime cache. Called after every write we make: two
+    /// writes within one system-clock tick get the same mtime, and the cache would then
+    /// keep serving the previous content.
+    private void ForgetCached()
+    {
+        lock (CacheLock) JsonCache.Remove(_path);
     }
 
     /// Copies current config.json → config.json.bak, then saves new content.
@@ -103,7 +112,8 @@ public class ConfigService
         var bak = _path + ".bak";
         if (!File.Exists(bak))
             throw new FileNotFoundException("No backup found at " + bak, bak);
-        File.Copy(bak, _path, overwrite: true);
+        File.Copy(bak, _path, overwrite: true);   // keeps the .bak's mtime
+        ForgetCached();
     }
 
     private static void EnsureSystemAction(ConfigRoot cfg, string id, string name, string icon, string hotkey)
