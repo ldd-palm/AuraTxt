@@ -80,6 +80,7 @@ public static class ProfileService
     /// recording each in `issues`, so a bad profile file can't hang a request.
     internal static void DropInvalidStripPatterns(ProfileFile p, List<string> issues)
     {
+        p.StripPatterns ??= new();   // "strip_patterns": null means none, not a broken profile
         p.StripPatterns.RemoveAll(pat =>
         {
             if (StripPattern.Error(pat) is not { } error) return false;
@@ -126,6 +127,7 @@ public static class ProfileService
                 catch (Exception ex)
                 {
                     LogService.Error($"ProfileService: failed to load {file}: {ex.Message}");
+                    issues.Add($"Profile file \"{Path.GetFileName(file)}\" could not be loaded: {ex.Message}");
                 }
             }
         }

@@ -61,7 +61,7 @@
   <data name="Common_NoResult" xml:space="preserve"><value>（結果を受け取れませんでした）</value></data>
   <data name="Snippet_Conflict" xml:space="preserve"><value>このタブのファイルが外部で変更されたため、保存しませんでした。一覧を再読み込みしました。</value></data>
   <data name="Snippet_ConflictDraftCopied" xml:space="preserve"><value>編集中の内容はクリップボードにコピーしました。</value></data>
-  <data name="Snippet_FileHeader" xml:space="preserve"><value>1 行に 1 件、ファイル順に 0 から番号が付きます。空行は無視されます。項目内の改行は \n、文字どおりの \n は \\n と書きます。--//-- で始まる行はコメントで、表示されません。</value></data>
+  <data name="Snippet_FileHeader" xml:space="preserve"><value>1 行に 1 件、ファイル順に 0 から番号が付きます。空行は無視されます。項目内の改行は \n、文字どおりの \n は \\n と書きます。--//-- で始まる行はコメントで、表示されません。--//-- で始まる項目にしたい場合は \--//-- と書きます。</value></data>
   <data name="Snippet_EditHint" xml:space="preserve"><value>Ctrl+Enter で保存、Esc で変更を破棄</value></data>
   <data name="Snippet_EmptyHint" xml:space="preserve"><value>まだ何もありません — クリックして追加</value></data>
 </root>

@@ -61,7 +61,7 @@
   <data name="Common_NoResult" xml:space="preserve"><value>（未收到结果）</value></data>
   <data name="Snippet_Conflict" xml:space="preserve"><value>此 Tab 的文件已在外部被修改，本次未保存，列表已重新加载。</value></data>
   <data name="Snippet_ConflictDraftCopied" xml:space="preserve"><value>你正在编辑的内容已复制到剪贴板。</value></data>
-  <data name="Snippet_FileHeader" xml:space="preserve"><value>每行一条常用文本，按文件顺序从 0 编号，空行会被忽略。同一条里要换行就写 \n，要输入字面的 \n 就写 \\n。以 --//-- 开头的行是注释，不显示。</value></data>
+  <data name="Snippet_FileHeader" xml:space="preserve"><value>每行一条常用文本，按文件顺序从 0 编号，空行会被忽略。同一条里要换行就写 \n，要输入字面的 \n 就写 \\n。以 --//-- 开头的行是注释，不显示；要让某条内容以 --//-- 开头，写成 \--//--。</value></data>
   <data name="Snippet_EditHint" xml:space="preserve"><value>Ctrl+Enter 保存，Esc 放弃修改</value></data>
   <data name="Snippet_EmptyHint" xml:space="preserve"><value>还没有内容，点击这里添加</value></data>
 </root>
