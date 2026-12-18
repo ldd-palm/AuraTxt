@@ -193,6 +193,24 @@ public class ConfigServiceTests : IDisposable
         Assert.Equal(14, _svc.Load().Settings.FontSize);
     }
 
+    // Two writes within one system-clock tick (1–15 ms, easily hit on a fast CI runner) get
+    // the same mtime, and Load's mtime-keyed cache then served the old JSON.
+    [Fact]
+    public void Load_AfterSave_SeesNewContent_EvenWithAnUnchangedMtime()
+    {
+        var cfg = _svc.Load();
+        cfg.Settings.FontSize = 14;
+        _svc.Save(cfg);
+        var mtime = File.GetLastWriteTimeUtc(_tmpPath);
+        Assert.Equal(14, _svc.Load().Settings.FontSize);   // now cached
+
+        cfg.Settings.FontSize = 99;
+        _svc.Save(cfg);
+        File.SetLastWriteTimeUtc(_tmpPath, mtime);         // same tick as the first write
+
+        Assert.Equal(99, _svc.Load().Settings.FontSize);
+    }
+
     [Fact]
     public void Restore_ThrowsWhenNoBakExists()
     {

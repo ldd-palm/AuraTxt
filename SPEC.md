@@ -144,7 +144,7 @@ class ActionItem {
 - 路径：`AppContext.BaseDirectory/config.json`；构造函数可注入自定义路径（测试用）。
 - `Load()`：
   1. 文件不存在 → 生成默认并保存。
-  2. **mtime 缓存**：静态 `Dictionary<path,(mtime,jsonText)>` + lock；`File.GetLastWriteTimeUtc` 未变则直接用缓存文本，**反序列化仍每次执行**（每个调用方拿到独立可变对象）。
+  2. **mtime 缓存**：静态 `Dictionary<path,(mtime,jsonText)>` + lock；`File.GetLastWriteTimeUtc` 未变则直接用缓存文本，**反序列化仍每次执行**（每个调用方拿到独立可变对象）。**[关键] 本进程每次写入（`Save`/`Restore`）后都把该文件从缓存里移除**——同一个系统时钟刻度（1–15ms）内的两次写入 mtime 相同，缓存会继续返回旧内容（GitHub Actions 的快机器上 `Restore_RestoresFromBak` 因此失败过）。跨进程在同一刻度内连续写入理论上仍可能读到旧内容，概率极低，未处理。
   3. IOException（另一进程写入中）→ 重试最多 3 次，间隔 100ms。
   4. **系统 action 迁移守卫**：反序列化后调用 `EnsureSystemAction(cfg, id, name, icon, hotkey)` 补全缺失的内置 system action（copy/speech/google）。仅注入内存，不写盘——保证老版本 config.json 升级后也能看到新系统 action，同时不污染文件（用户可通过 auracfg Save 持久化）。
   5. **内置模型迁移守卫**：同理调用 `EnsureBuiltinModel(cfg, targetModel, alias)` 补全 `Models["default"]` 中缺失的内置模型（如 `Terminal`）；`Models["default"]` 本身不存在时一并创建。同样仅注入内存，不写盘。
@@ -786,6 +786,16 @@ gh release create vX.Y AuraTXT.zip AuraTXT_self_contained.zip --title "AuraTxt v
 发布说明固定包含几块：What's new（本版变化，按用户能感知到的粒度写，不是 commit log）、Upgrading（涉及升级风险时提醒"解压到新目录、不要覆盖已有安装"，见 `readme.txt` 的 UPGRADING 一节）、Downloads（两个包的大小/依赖对照表）。
 
 **收尾**：因为 zip 文件名不再带版本号，`README.md` 的 Download 链接指向 `releases/latest/download/AuraTXT.zip`/`AuraTXT_self_contained.zip`，不需要每次发布都改——只有版本号描述文字本身变了才需要动 README.md；**[关键] 打包顺序：先自包含版、后框架依赖版**，上传完成后 **`publish/release` 里保留框架依赖版的 `AuraTxt.exe`/`auracfg.exe`**（pdb 已删）——维护者直接在本机从这里运行；只清理 `publish/staging/` 和根目录下的 `AuraTXT*.zip`。（反过来先框架依赖后自包含的话，最后留在目录里的是 ~70MB 的自包含 exe 和一堆 `*_cor3.dll`，不适合本机日常使用。）
+
+### 12.5 GitHub Actions 自动构建（`.github/workflows/release.yml`）
+
+为 SignPath Foundation 免费代码签名做准备（它只签由 CI 从公开源码构建出的文件），打包已可在 GitHub 的干净 Windows 机器上完成：
+
+- **触发**：推送 `vX.Y` tag → 测试 + 先自包含后框架依赖两次发布 + 打包 + 创建 **草稿** Release（附两个 zip，说明需手写后再发布）；推送到 `ci/**` 分支或手动运行 → 只把两个 zip 作为 workflow artifact 上传，不发布。
+- **[关键] 包内容只来自仓库里受版本控制的文件**：构建产物（去掉 `.pdb`）+ `readme.txt` + `release-assets/`（默认 `config.json`——**API Key 全部清空**、`prompts/`、`themes/`、`icons/`）+ 从 `AuraTxt.Core/Profiles/` 生成的 `profiles/`（`*.json` 原样、`*.md.template` 去掉 `.template`）。`publish/release/` 仍是维护者本机运行用的目录，**不再是发布包的来源**；改默认提示词、主题、图标、默认配置要改 `release-assets/`。
+- 两种模式发布到各自的目录（`out/sc`、`out/fd`），不存在本机同目录切换 `--self-contained` 时 SDK 误删数据文件的问题。
+- 与 v3.4 手工包逐文件比对过：差异只有 config.json 的 API Key 被清空、profiles/README.md 换成仓库里的最新版、去掉了手工包里误带的 `README - Copy.md`。
+- **后续**：申请到 SignPath 后，在打包前插入签名步骤（提交未签名 exe → 维护者在 SignPath 网页确认 → 用签好名的 exe 打包）。
 
 ## 13. 测试要求（xunit）
 

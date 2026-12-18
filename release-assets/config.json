@@ -1,0 +1,317 @@
+{
+  "Models": {
+    "default": {
+      "DisplayName": "Built-in",
+      "BaseUrl": "",
+      "ApiKey": "",
+      "AdapterType": "generic",
+      "Models": [
+        {
+          "TargetModel": "Google_Translate",
+          "Alias": "Google Translate",
+          "Enabled": true,
+          "ProfileId": ""
+        },
+        {
+          "TargetModel": "Youdao_Dict",
+          "Alias": "Youdao(Dict)",
+          "Enabled": true,
+          "ProfileId": ""
+        },
+        {
+          "TargetModel": "WordReference_Dict",
+          "Alias": "WordRef(Dict)",
+          "Enabled": true,
+          "ProfileId": ""
+        },
+        {
+          "TargetModel": "Oxford_Dict",
+          "Alias": "Oxford(Dict)",
+          "Enabled": true,
+          "ProfileId": ""
+        },
+        {
+          "TargetModel": "Terminal",
+          "Alias": "Terminal",
+          "Enabled": true,
+          "ProfileId": ""
+        },
+        {
+          "TargetModel": "Clipboard_Paste",
+          "Alias": "Paste",
+          "Enabled": true,
+          "ProfileId": ""
+        }
+      ]
+    },
+    "Nvidia": {
+      "DisplayName": "Nvidia",
+      "BaseUrl": "https://integrate.api.nvidia.com/v1",
+      "ApiKey": "",
+      "AdapterType": "nim",
+      "Models": [
+        {
+          "TargetModel": "google/gemma-4-31b-it",
+          "Alias": "gemma4",
+          "Enabled": false,
+          "ProfileId": ""
+        },
+        {
+          "TargetModel": "deepseek-ai/deepseek-v4-flash",
+          "Alias": "ds4.f",
+          "Enabled": true,
+          "ProfileId": ""
+        },
+        {
+          "TargetModel": "nvidia/nemotron-3-super-120b-a12b",
+          "Alias": "nemo-super",
+          "Enabled": false,
+          "ProfileId": "qwen3-next-instruct"
+        },
+        {
+          "TargetModel": "minimaxai/minimax-m3",
+          "Alias": "m3",
+          "Enabled": false,
+          "ProfileId": "minimax"
+        }
+      ]
+    },
+    "deepseek": {
+      "DisplayName": "deepseek",
+      "BaseUrl": "https://api.deepseek.com",
+      "ApiKey": "",
+      "AdapterType": "generic",
+      "Models": [
+        {
+          "TargetModel": "deepseek-v4-flash",
+          "Alias": "ds4.f",
+          "Enabled": true,
+          "ProfileId": ""
+        }
+      ]
+    },
+    "google": {
+      "DisplayName": "google",
+      "BaseUrl": "https://generativelanguage.googleapis.com/v1beta/openai/",
+      "ApiKey": "",
+      "AdapterType": "gemini",
+      "Models": [
+        {
+          "TargetModel": "gemma-4-31b-it",
+          "Alias": "gemma4-31b",
+          "Enabled": false,
+          "ProfileId": ""
+        },
+        {
+          "TargetModel": "gemini-3.1-flash-lite",
+          "Alias": "gemini-3.1fl",
+          "Enabled": true,
+          "ProfileId": "gemini-flash"
+        }
+      ]
+    },
+    "volcengine": {
+      "DisplayName": "volcengine",
+      "BaseUrl": "https://ark.cn-beijing.volces.com/api/v3",
+      "ApiKey": "",
+      "AdapterType": "generic",
+      "Models": [
+        {
+          "TargetModel": "deepseek-v4-flash-260425",
+          "Alias": "deepseek4.f",
+          "Enabled": true,
+          "ProfileId": ""
+        }
+      ]
+    }
+  },
+  "Actions": [
+    {
+      "Id": "copy",
+      "Name": "Copy",
+      "Icon": "clipboard-copy",
+      "ModelId": "",
+      "IsInteractive": false,
+      "Hotkey": "",
+      "Prompt": "",
+      "Enabled": true,
+      "Order": 0,
+      "IsSystem": true,
+      "ThinkingMode": "disable",
+      "IsSystemModel": false
+    },
+    {
+      "Id": "speech",
+      "Name": "Speech",
+      "Icon": "speech",
+      "ModelId": "",
+      "IsInteractive": false,
+      "Hotkey": "Ctrl+E",
+      "Prompt": "",
+      "Enabled": true,
+      "Order": 7,
+      "IsSystem": true,
+      "ThinkingMode": "disable",
+      "IsSystemModel": false
+    },
+    {
+      "Id": "translate",
+      "Name": "Translate",
+      "Icon": "languages",
+      "ModelId": "google/gemini-3.1-flash-lite",
+      "IsInteractive": false,
+      "Hotkey": "Ctrl+Q",
+      "Prompt": "prompts\\translate.md",
+      "Enabled": true,
+      "Order": 1,
+      "IsSystem": false,
+      "ThinkingMode": "disable",
+      "IsSystemModel": false
+    },
+    {
+      "Id": "reply",
+      "Name": "Reply",
+      "Icon": "message-square-reply",
+      "ModelId": "google/gemini-3.1-flash-lite",
+      "IsInteractive": true,
+      "Hotkey": "Ctrl+W",
+      "Prompt": "prompts\\reply.md",
+      "Enabled": true,
+      "Order": 5,
+      "IsSystem": false,
+      "ThinkingMode": "disable",
+      "IsSystemModel": false
+    },
+    {
+      "Id": "Dictionary",
+      "Name": "Lookup",
+      "Icon": "book-a",
+      "ModelId": "default/Youdao_Dict",
+      "IsInteractive": false,
+      "Hotkey": "",
+      "Prompt": "",
+      "Enabled": true,
+      "Order": 2,
+      "IsSystem": false,
+      "ThinkingMode": "disable",
+      "IsSystemModel": true
+    },
+    {
+      "Id": "proofread",
+      "Name": "Proofread",
+      "Icon": "wand-sparkles",
+      "ModelId": "google/gemini-3.1-flash-lite",
+      "IsInteractive": false,
+      "Hotkey": "",
+      "Prompt": "prompts\\proofread.md",
+      "Enabled": true,
+      "Order": 3,
+      "IsSystem": false,
+      "ThinkingMode": "disable",
+      "IsSystemModel": false
+    },
+    {
+      "Id": "google",
+      "Name": "Google",
+      "Icon": "search",
+      "ModelId": "",
+      "IsInteractive": false,
+      "Hotkey": "",
+      "Prompt": "",
+      "Enabled": false,
+      "Order": 8,
+      "IsSystem": true,
+      "ThinkingMode": "disable",
+      "IsSystemModel": false
+    },
+    {
+      "Id": "Mail",
+      "Name": "Mail",
+      "Icon": "mail",
+      "ModelId": "google/gemini-3.1-flash-lite",
+      "IsInteractive": false,
+      "Hotkey": "",
+      "Prompt": "prompts\\mail.md",
+      "Enabled": true,
+      "Order": 4,
+      "IsSystem": false,
+      "ThinkingMode": "disable",
+      "IsSystemModel": false
+    },
+    {
+      "Id": "Explain",
+      "Name": "Explain",
+      "Icon": "file-question-mark",
+      "ModelId": "google/gemini-3.1-flash-lite",
+      "IsInteractive": false,
+      "Hotkey": "",
+      "Prompt": "prompts\\explain.md",
+      "Enabled": true,
+      "Order": 6,
+      "IsSystem": false,
+      "ThinkingMode": "disable",
+      "IsSystemModel": false
+    },
+    {
+      "Id": "Summarize",
+      "Name": "Summarize",
+      "Icon": "summary",
+      "ModelId": "google/gemini-3.1-flash-lite",
+      "IsInteractive": false,
+      "Hotkey": "",
+      "Prompt": "prompts\\summarize.md",
+      "Enabled": false,
+      "Order": 8,
+      "IsSystem": false,
+      "ThinkingMode": "disable",
+      "IsSystemModel": false
+    },
+    {
+      "Id": "Ping",
+      "Name": "Shell",
+      "Icon": "square-terminal",
+      "ModelId": "default/Terminal",
+      "IsInteractive": false,
+      "Hotkey": "",
+      "Prompt": "cmd.exe /K {SelectedText}",
+      "Enabled": true,
+      "Order": 8,
+      "IsSystem": false,
+      "ThinkingMode": "disable",
+      "IsSystemModel": true
+    },
+    {
+      "Id": "paste",
+      "Name": "Paste",
+      "Icon": "clipboard-paste",
+      "ModelId": "default/Clipboard_Paste",
+      "IsInteractive": false,
+      "Hotkey": "",
+      "Prompt": "",
+      "Enabled": true,
+      "Order": 0,
+      "IsSystem": false,
+      "ThinkingMode": "disable",
+      "IsSystemModel": true
+    }
+  ],
+  "Settings": {
+    "FontSize": 18,
+    "ResultWindowOpacity": 0.95,
+    "MenuTriggerDelayMs": 100,
+    "TargetLanguage": "zh-CN",
+    "SystemPrompt": "prompts\\system.md",
+    "Theme": "shanshui",
+    "SpeechVoice": "Microsoft Zira Desktop",
+    "PromptEditor": "",
+    "ConfigEditor": "",
+    "TerminalUseConsoleWindow": true,
+    "LastNotifiedUpdateVersion": "1.5",
+    "AutoUpdateCheckEnabled": true,
+    "UiLanguage": "auto",
+    "StartOnBoot": true,
+    "IgnoredProcesses": "",
+    "PauseOnFullscreenApp": true,
+    "PasteUseClipboardHistory": true
+  }
+}
