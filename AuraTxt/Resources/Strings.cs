@@ -59,6 +59,7 @@ public static class Strings
     public static string Snippet_NameExists        => Rm.GetString(nameof(Snippet_NameExists))!;
     public static string Snippet_DeleteConfirmFormat => Rm.GetString(nameof(Snippet_DeleteConfirmFormat))!;
     public static string Snippet_ErrorFormat       => Rm.GetString(nameof(Snippet_ErrorFormat))!;
+    public static string Paste_FailedCopied        => Rm.GetString(nameof(Paste_FailedCopied))!;
     public static string Common_NoResult           => Rm.GetString(nameof(Common_NoResult))!;
     public static string Snippet_Conflict          => Rm.GetString(nameof(Snippet_Conflict))!;
     public static string Snippet_ConflictDraftCopied => Rm.GetString(nameof(Snippet_ConflictDraftCopied))!;

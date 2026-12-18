@@ -57,10 +57,11 @@
   <data name="Snippet_NameExists" xml:space="preserve"><value>Ya existe una pestaña con este nombre.</value></data>
   <data name="Snippet_DeleteConfirmFormat" xml:space="preserve"><value>¿Eliminar la pestaña &quot;{0}&quot;? Su archivo {1} se moverá a la Papelera de reciclaje.</value></data>
   <data name="Snippet_ErrorFormat" xml:space="preserve"><value>La operación falló: {0}</value></data>
+  <data name="Paste_FailedCopied" xml:space="preserve"><value>No se pudo pegar automáticamente. El texto está en el portapapeles: pulsa Ctrl+V para pegarlo.</value></data>
   <data name="Common_NoResult" xml:space="preserve"><value>(No se recibió ningún resultado)</value></data>
   <data name="Snippet_Conflict" xml:space="preserve"><value>El archivo de esta pestaña se modificó fuera de AuraTxt, así que no se guardó nada. Se ha recargado la lista.</value></data>
   <data name="Snippet_ConflictDraftCopied" xml:space="preserve"><value>Lo que estabas editando se ha copiado al portapapeles.</value></data>
-  <data name="Snippet_FileHeader" xml:space="preserve"><value>Un fragmento por línea, numerados desde 0 en el orden del archivo; las líneas en blanco se ignoran. Escribe \n para un salto de línea y \\n para un \n literal. Las líneas que empiezan por --//-- son comentarios y no se muestran.</value></data>
+  <data name="Snippet_FileHeader" xml:space="preserve"><value>Un fragmento por línea, numerados desde 0 en el orden del archivo; las líneas en blanco se ignoran. Escribe \n para un salto de línea y \\n para un \n literal. Las líneas que empiezan por --//-- son comentarios y no se muestran; para un fragmento que empiece por --//--, escribe \--//--.</value></data>
   <data name="Snippet_EditHint" xml:space="preserve"><value>Ctrl+Intro para guardar, Esc para descartar los cambios</value></data>
   <data name="Snippet_EmptyHint" xml:space="preserve"><value>Aún no hay nada — haz clic para añadir</value></data>
 </root>

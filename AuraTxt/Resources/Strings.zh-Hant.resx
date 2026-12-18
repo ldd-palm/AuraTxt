@@ -57,10 +57,11 @@
   <data name="Snippet_NameExists" xml:space="preserve"><value>已有同名的分頁。</value></data>
   <data name="Snippet_DeleteConfirmFormat" xml:space="preserve"><value>刪除分頁「{0}」？對應的檔案 {1} 將被移到資源回收筒。</value></data>
   <data name="Snippet_ErrorFormat" xml:space="preserve"><value>操作失敗：{0}</value></data>
+  <data name="Paste_FailedCopied" xml:space="preserve"><value>未能自動貼上，內容已放在剪貼簿，請按 Ctrl+V 手動貼上。</value></data>
   <data name="Common_NoResult" xml:space="preserve"><value>（未收到結果）</value></data>
   <data name="Snippet_Conflict" xml:space="preserve"><value>此分頁的檔案已在外部被修改，本次未儲存，清單已重新載入。</value></data>
   <data name="Snippet_ConflictDraftCopied" xml:space="preserve"><value>你正在編輯的內容已複製到剪貼簿。</value></data>
-  <data name="Snippet_FileHeader" xml:space="preserve"><value>每行一條常用文字，按檔案順序從 0 編號，空行會被忽略。同一條裡要換行就寫 \n，要輸入字面的 \n 就寫 \\n。以 --//-- 開頭的行是註解，不顯示。</value></data>
+  <data name="Snippet_FileHeader" xml:space="preserve"><value>每行一條常用文字，按檔案順序從 0 編號，空行會被忽略。同一條裡要換行就寫 \n，要輸入字面的 \n 就寫 \\n。以 --//-- 開頭的行是註解，不顯示；要讓某條內容以 --//-- 開頭，寫成 \--//--。</value></data>
   <data name="Snippet_EditHint" xml:space="preserve"><value>Ctrl+Enter 儲存，Esc 放棄修改</value></data>
   <data name="Snippet_EmptyHint" xml:space="preserve"><value>還沒有內容，點擊這裡新增</value></data>
 </root>

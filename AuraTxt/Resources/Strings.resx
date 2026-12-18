@@ -68,10 +68,11 @@
   <data name="Snippet_NameExists" xml:space="preserve"><value>A tab with this name already exists.</value></data>
   <data name="Snippet_DeleteConfirmFormat" xml:space="preserve"><value>Delete tab &quot;{0}&quot;? Its file {1} will be moved to the Recycle Bin.</value></data>
   <data name="Snippet_ErrorFormat" xml:space="preserve"><value>Operation failed: {0}</value></data>
+  <data name="Paste_FailedCopied" xml:space="preserve"><value>Couldn't paste automatically. The text is on the clipboard: press Ctrl+V to paste it.</value></data>
   <data name="Common_NoResult" xml:space="preserve"><value>(No result received)</value></data>
   <data name="Snippet_Conflict" xml:space="preserve"><value>This tab&apos;s file was changed outside AuraTxt, so nothing was saved. The list has been reloaded.</value></data>
   <data name="Snippet_ConflictDraftCopied" xml:space="preserve"><value>What you were editing has been copied to the clipboard.</value></data>
-  <data name="Snippet_FileHeader" xml:space="preserve"><value>One snippet per line, numbered from 0 in file order; blank lines are ignored. Write \n for a line break inside a snippet, \\n for a literal \n. Lines starting with --//-- are comments and are not shown.</value></data>
+  <data name="Snippet_FileHeader" xml:space="preserve"><value>One snippet per line, numbered from 0 in file order; blank lines are ignored. Write \n for a line break inside a snippet, \\n for a literal \n. Lines starting with --//-- are comments and are not shown; to make an entry that starts with --//--, write \--//--.</value></data>
   <data name="Snippet_EditHint" xml:space="preserve"><value>Ctrl+Enter to save, Esc to discard changes</value></data>
   <data name="Snippet_EmptyHint" xml:space="preserve"><value>Nothing here yet — click to add</value></data>
 </root>

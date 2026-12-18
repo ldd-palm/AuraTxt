@@ -35,4 +35,24 @@ public class StripPatternTests
         Assert.Equal(2, issues.Count);
         Assert.All(issues, i => Assert.Contains("\"x\"", i));
     }
+
+    // L-2: "strip_patterns": null / [null] used to throw inside the loader, which dropped
+    // the whole profile without doctor ever hearing about it.
+    [Fact]
+    public void Loader_NullListBecomesEmpty_NullEntriesAreDroppedAndReported()
+    {
+        var nullList = ProfileService.Deserialize("{\"id\":\"a\",\"strip_patterns\":null}")!;
+        var nullItem = ProfileService.Deserialize("{\"id\":\"b\",\"strip_patterns\":[null,\"<t>...</t>\"]}")!;
+        var issues = new List<string>();
+
+        ProfileService.DropInvalidStripPatterns(nullList, issues);
+        ProfileService.DropInvalidStripPatterns(nullItem, issues);
+
+        Assert.Empty(nullList.StripPatterns);
+        Assert.Equal(["<t>...</t>"], nullItem.StripPatterns);
+        Assert.Contains(issues, i => i.Contains("\"b\""));
+    }
+
+    [Fact]
+    public void Error_NullPattern_IsInvalid() => Assert.NotNull(StripPattern.Error(null));
 }

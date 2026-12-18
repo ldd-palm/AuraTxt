@@ -298,6 +298,18 @@ public class SnippetStoreTests : IDisposable
     }
 
     [Fact]
+    public void Writes_TrimBlankLinesAtStartAndEnd_KeepThoseInBetween()
+    {
+        // e.g. the 20 empty slots an old-format file still carries at the end
+        Seed("", "  ", SnippetFile.CommentPrefix + " h", "A", "", "B", "", " ", "", "");
+
+        Store.SetEntry("t", 0, "A2");
+
+        Assert.Equal(SnippetFile.JoinLines([SnippetFile.CommentPrefix + " h", "A2", "", "B"]),
+                     File.ReadAllText(Store.PathOf("t")));
+    }
+
+    [Fact]
     public void Writes_GoThrough_WhenOnlyCommentsOrBlankLinesChanged()
     {
         Seed("A", "B");
