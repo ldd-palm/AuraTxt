@@ -111,7 +111,7 @@ public sealed class ClipboardHistoryService : IDisposable
                 return;
             }
 
-            var entry = await ClipboardService.ReadForHistoryAsync();
+            var entry = await ClipboardService.ReadForHistoryAsync(seq);
             if (entry is null) return;
             History.Add(entry);
             LogService.Info($"[history] added seq={seq} len={entry.Text.Length} formats={entry.Formats.Count}");
