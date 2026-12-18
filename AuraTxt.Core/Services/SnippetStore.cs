@@ -131,8 +131,16 @@ public sealed class SnippetStore
     private static List<string> ReadLines(string path) =>
         SnippetFile.SplitLines(File.ReadAllText(path, Encoding.UTF8));
 
-    private static void WriteLines(string path, IEnumerable<string> lines) =>
-        File.WriteAllText(path, SnippetFile.JoinLines(lines), Utf8NoBom);
+    /// Every write drops blank lines at the start and end of the file (leftovers such as an
+    /// old-format file's 20 empty slots); blank lines between entries stay, they're the
+    /// user's grouping.
+    private static void WriteLines(string path, IEnumerable<string> lines)
+    {
+        var list  = lines.ToList();
+        var first = list.FindIndex(l => !string.IsNullOrWhiteSpace(l));
+        var kept  = first < 0 ? [] : list.GetRange(first, list.FindLastIndex(l => !string.IsNullOrWhiteSpace(l)) - first + 1);
+        File.WriteAllText(path, SnippetFile.JoinLines(kept), Utf8NoBom);
+    }
 }
 
 /// A snippet tab file changed on disk since the caller loaded it, so an index-based write
