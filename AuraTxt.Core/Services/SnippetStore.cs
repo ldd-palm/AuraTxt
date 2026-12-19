@@ -62,6 +62,10 @@ public sealed class SnippetStore
     public void MoveEntry(string name, int index, int delta, IReadOnlyList<string>? expected = null) =>
         Update(name, expected, l => SnippetFile.MoveEntry(l, index, delta));
 
+    /// Moves entry `from` into gap `gap` (see SnippetFile.MoveEntryTo).
+    public void MoveEntryTo(string name, int from, int gap, IReadOnlyList<string>? expected = null) =>
+        Update(name, expected, l => SnippetFile.MoveEntryTo(l, from, gap));
+
     /// Re-read, check, change, write back — never from a cached copy.
     private void Update(string name, IReadOnlyList<string>? expected, Func<List<string>, List<string>> change)
     {

@@ -38,9 +38,9 @@ WHAT YOU GET
   a line break); edit it in any editor or in the window itself.
   Snippets are numbered and pasted with 0-9 just like the history;
   click a snippet's "..." button or right-click it to insert, move,
-  edit, or delete. Right-click a tab to add, move, open, rename, or
-  delete it. Pasting a snippet also puts it at the top of your
-  history
+  edit, or delete; Ctrl+drag a snippet to reorder it. Right-click
+  a tab to add, move, open, rename, or delete it. Pasting a
+  snippet also puts it at the top of your history
 - Auto-close on unfocus: optionally close result windows as soon as
   you click anywhere else (off by default, set in auracfg's General
   Settings; pinned windows stay open)
