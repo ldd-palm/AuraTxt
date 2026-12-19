@@ -50,6 +50,8 @@ WHAT YOU GET
 --------------------------------------------------------------------
 WHAT'S NEW IN v3.4
 --------------------------------------------------------------------
+AuraTxt is now open source under the MIT License (see LICENSE).
+
 A reliability release -- fixes found in a full code review:
 - Snippet tabs: "Insert Below" on the last entry can be saved
   again; an entry starting with --//-- no longer disappears after
@@ -144,6 +146,7 @@ MORE HELP
 --------------------------------------------------------------------
 Project home:  https://github.com/ldd-palm/AuraTxt
 Releases:      https://github.com/ldd-palm/AuraTxt/releases
+License:       MIT -- see the LICENSE file in this folder
 
 Full documentation (README.md) is available on the project home
 page above.

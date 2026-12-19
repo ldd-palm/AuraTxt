@@ -59,7 +59,7 @@ jobs:
             $root = "stage/$zip/AuraTXT"
             New-Item -ItemType Directory -Force $root | Out-Null
             Get-ChildItem $bin -File | Where-Object Extension -ne '.pdb' | Copy-Item -Destination $root
-            Copy-Item readme.txt $root
+            Copy-Item readme.txt, LICENSE $root
             Copy-Item release-assets/* $root -Recurse
             $profiles = New-Item -ItemType Directory -Force "$root/profiles"
             Copy-Item AuraTxt.Core/Profiles/*.json $profiles
@@ -84,6 +84,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # A moved tag (re-release of an existing version) keeps its release: the zips stay
+          # in the run's artifacts and the maintainer replaces the assets with `--clobber`.
+          gh release view $env:GITHUB_REF_NAME *> $null
+          if ($LASTEXITCODE -eq 0) { "Release $env:GITHUB_REF_NAME exists; zips are in the run's artifacts."; exit 0 }
           gh release create $env:GITHUB_REF_NAME AuraTXT.zip AuraTXT_self_contained.zip `
             --draft --title "AuraTxt $env:GITHUB_REF_NAME" `
             --notes "Built by GitHub Actions from $env:GITHUB_SHA. Replace this with the release notes, then publish."

@@ -446,6 +446,12 @@ Useful for debugging wrong output, API errors, or verifying that thinking mode p
 
 ---
 
+## License
+
+AuraTxt is open source under the [MIT License](LICENSE).
+
+---
+
 <div align="center">
 
 Inspired by [Cherry Studio](https://github.com/CherryHQ/cherry-studio) · Icons by [Lucide](https://lucide.dev) · Built with .NET 8 WPF
