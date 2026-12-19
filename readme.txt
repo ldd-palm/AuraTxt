@@ -79,6 +79,8 @@ A reliability release -- fixes found in a full code review:
 - Snippet tab files drop blank lines at the start and end each time
   they're saved (e.g. the 20 empty slots old files still carry);
   blank lines between entries are kept
+- New: in a snippet tab, Ctrl+drag an entry up or down to reorder
+  it (Esc or releasing outside the list cancels)
 
 --------------------------------------------------------------------
 QUICK START
