@@ -117,7 +117,11 @@
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  ScrollViewer.VerticalScrollBarVisibility="Auto"
                  KeyboardNavigation.TabNavigation="None"
-                 MouseDoubleClick="SnippetList_MouseDoubleClick">
+                 MouseDoubleClick="SnippetList_MouseDoubleClick"
+                 PreviewMouseLeftButtonDown="SnippetList_PreviewMouseLeftButtonDown"
+                 PreviewMouseMove="SnippetList_PreviewMouseMove"
+                 PreviewMouseLeftButtonUp="SnippetList_PreviewMouseLeftButtonUp"
+                 LostMouseCapture="SnippetList_LostMouseCapture">
           <ListBox.ItemContainerStyle>
             <Style TargetType="ListBoxItem" BasedOn="{StaticResource RowContainerStyle}">
               <Setter Property="MinHeight" Value="30"/>
@@ -203,6 +207,10 @@
                    VerticalAlignment="Top" HorizontalAlignment="Left" TextDecorations="Underline"
                    Cursor="Hand" Visibility="Collapsed"
                    MouseLeftButtonUp="SnippetEmptyLabel_MouseLeftButtonUp"/>
+        <!-- Ctrl+drag reorder: where the dragged entry will land. Never hit-tested. -->
+        <Canvas IsHitTestVisible="False">
+          <Border x:Name="DropLine" Height="2" Background="{DynamicResource Accent}" Visibility="Collapsed"/>
+        </Canvas>
       </Grid>
 
       <!-- Right strip (Chrome-style, on its own TitleBarFill band): × on top (never

@@ -108,6 +108,24 @@ public static class SnippetFile
         return result;
     }
 
+    /// Drag-and-drop reorder: moves entry `from` into gap `gap` — the gap just before entry
+    /// `gap`, or after the last entry when `gap` equals the entry count. Only that line
+    /// moves; blank lines and comments keep their place. Out of range, or dropping into the
+    /// gap on either side of the entry itself, is a no-op.
+    public static List<string> MoveEntryTo(IReadOnlyList<string> lines, int from, int gap)
+    {
+        var result = lines.ToList();
+        var count  = result.Count(IsEntry);
+        var src    = LineOfEntry(result, from);
+        if (src < 0 || gap < 0 || gap > count || gap == from || gap == from + 1) return result;
+        var dst = gap < count ? LineOfEntry(result, gap) : result.FindLastIndex(IsEntry) + 1;
+        var line = result[src];
+        result.RemoveAt(src);
+        if (src < dst) dst--;
+        result.Insert(dst, line);
+        return result;
+    }
+
     /// A new tab's file: just the explanatory comment.
     public static List<string> Template(string header) => new() { CommentPrefix + " " + header };
 

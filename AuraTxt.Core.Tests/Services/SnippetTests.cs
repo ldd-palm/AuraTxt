@@ -124,6 +124,36 @@ public class SnippetFileTests
     {
         Assert.Empty(SnippetFile.GetEntries([C + "note", C + " note 2"]));
     }
+
+    // Drag-and-drop reorder: entry `from` goes into gap `gap` (the gap before entry `gap`;
+    // gap == count is the end). Only that line moves — blank lines and comments stay put.
+    [Theory]
+    [InlineData(0, 3, "B,C,A")]   // down to the end
+    [InlineData(2, 0, "C,A,B")]   // up to the start
+    [InlineData(0, 2, "B,A,C")]   // down one
+    [InlineData(2, 1, "A,C,B")]   // up one
+    [InlineData(1, 1, "A,B,C")]   // its own gap: no-op
+    [InlineData(1, 2, "A,B,C")]   // the gap right after it: no-op
+    public void MoveEntryTo_MovesIntoTheGap(int from, int gap, string expected)
+    {
+        var lines = SnippetFile.MoveEntryTo([C + " h", "A", "", "B", C + " note", "C", ""], from, gap);
+        Assert.Equal(expected.Split(','), SnippetFile.GetEntries(lines));
+    }
+
+    [Fact]
+    public void MoveEntryTo_LeavesBlankLinesAndCommentsInPlace()
+    {
+        var lines = SnippetFile.MoveEntryTo([C + " h", "A", "", "B", C + " note", "C"], 0, 3);
+        Assert.Equal([C + " h", "", "B", C + " note", "C", "A"], lines);
+    }
+
+    [Fact]
+    public void MoveEntryTo_OutOfRange_IsNoOp()
+    {
+        string[] lines = ["A", "B"];
+        Assert.Equal(lines, SnippetFile.MoveEntryTo(lines, 5, 0));
+        Assert.Equal(lines, SnippetFile.MoveEntryTo(lines, 0, 9));
+    }
 }
 
 public class SnippetTabOrderTests

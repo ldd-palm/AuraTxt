@@ -15,7 +15,9 @@ using FontFamily = System.Windows.Media.FontFamily;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 using MenuItem = System.Windows.Controls.MenuItem;
 using MessageBox = System.Windows.MessageBox;
+using MouseEventArgs = System.Windows.Input.MouseEventArgs;
 using Orientation = System.Windows.Controls.Orientation;
+using Point = System.Windows.Point;
 using TextBox = System.Windows.Controls.TextBox;
 
 namespace AuraTxt.Windows;
@@ -484,6 +486,8 @@ public partial class ClipboardHistoryWindow : Window
     {
         var mods = Keyboard.Modifiers;
 
+        if (_dragging && e.Key == Key.Escape) { EndDrag(drop: false); e.Handled = true; return; }
+
         // Inline slot editor (multi-line): Enter is a newline, Ctrl+Enter saves, Esc
         // cancels; every other key (digits included) is plain typing.
         if (_editingBox is { IsKeyboardFocusWithin: true })
@@ -623,6 +627,129 @@ public partial class ClipboardHistoryWindow : Window
     {
         RunSlotOp(() => _snippets.MoveEntry(tab, index, delta, _loadedEntries));
         SnippetList.SelectedItem = _slotRows.FirstOrDefault(r => r.Index == index + delta);
+        FocusList();
+    }
+
+    // ── Ctrl+drag reorder ────────────────────────────────────────────────────
+    // Ctrl+left-press on an entry arms a drag; moving past the system drag distance starts
+    // it. A line shows the gap it will land in; releasing inside the list moves the entry
+    // there (same conflict check as every write), releasing outside, Esc, or losing the
+    // mouse capture cancels. Handled inside the list (no OLE drag-drop, which would go
+    // through the clipboard machinery). Not on the History tab or while searching, where
+    // the shown rows aren't the file's contiguous entries.
+
+    private SlotRow? _dragRow;      // armed by Ctrl+press
+    private Point _dragStart;
+    private bool _dragging;
+    private int _dropGap = -1;      // gap the entry lands in (see SnippetFile.MoveEntryTo)
+
+    private void SnippetList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _dragRow = null;
+        if (Keyboard.Modifiers != ModifierKeys.Control || _currentTab is null
+            || SearchBox.Text.Trim().Length > 0) return;
+        for (var d = e.OriginalSource as DependencyObject; d is not null; d = VisualTreeHelper.GetParent(d))
+            if (d is Button || d is TextBox) return;   // ⋯ button, or the open editor itself
+        CommitPendingEdit();   // may rebuild the list, so find the row afterwards
+        var item = ItemsControl.ContainerFromElement(SnippetList, e.OriginalSource as DependencyObject) as ListBoxItem;
+        if (item?.DataContext is not SlotRow { IsNew: false } row || !_slotRows.Contains(row)) return;
+        _dragRow   = row;
+        _dragStart = e.GetPosition(SnippetList);
+        SnippetList.SelectedItem = row;
+        e.Handled = true;      // no ListBox Ctrl+click selection toggling
+    }
+
+    private void SnippetList_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (_dragRow is null || e.LeftButton != MouseButtonState.Pressed) return;
+        var pos = e.GetPosition(SnippetList);
+        if (!_dragging)
+        {
+            if (Math.Abs(pos.Y - _dragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+            _dragging = true;
+            SnippetList.CaptureMouse();
+            Mouse.OverrideCursor = System.Windows.Input.Cursors.SizeNS;
+        }
+        AutoScrollDuringDrag(pos.Y);
+        ShowDropGap(e.GetPosition(SnippetList).Y);
+        e.Handled = true;
+    }
+
+    private void SnippetList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_dragging) { _dragRow = null; return; }
+        var p = e.GetPosition(SnippetList);
+        var inside = p.X >= 0 && p.Y >= 0 && p.X <= SnippetList.ActualWidth && p.Y <= SnippetList.ActualHeight;
+        EndDrag(drop: inside);
+        e.Handled = true;
+    }
+
+    private void SnippetList_LostMouseCapture(object sender, MouseEventArgs e)
+    {
+        if (_dragging) EndDrag(drop: false);
+    }
+
+    /// Picks the gap under `y` (list coordinates): before the first row whose middle is
+    /// below it, else after the last row — and puts the line there.
+    private void ShowDropGap(double y)
+    {
+        ListBoxItem? last = null;
+        SlotRow? lastRow = null;
+        foreach (var row in _slotRows)
+        {
+            if (SnippetList.ItemContainerGenerator.ContainerFromItem(row) is not ListBoxItem c || !c.IsVisible) continue;
+            var top = c.TranslatePoint(new Point(0, 0), SnippetList).Y;
+            if (y < top + c.ActualHeight / 2) { PlaceDropLine(c, top, row.Index); return; }
+            last = c; lastRow = row;
+        }
+        if (last is not null && lastRow is not null)
+            PlaceDropLine(last, last.TranslatePoint(new Point(0, 0), SnippetList).Y + last.ActualHeight, lastRow.Index + 1);
+    }
+
+    private void PlaceDropLine(ListBoxItem c, double yInList, int gap)
+    {
+        _dropGap = gap;
+        var origin = SnippetList.TranslatePoint(new Point(0, 0), (UIElement)DropLine.Parent);
+        Canvas.SetLeft(DropLine, origin.X + 4);
+        Canvas.SetTop(DropLine, origin.Y + Math.Clamp(yInList, 0, SnippetList.ActualHeight) - 1);
+        DropLine.Width = Math.Max(0, c.ActualWidth - 8);
+        DropLine.Visibility = Visibility.Visible;
+    }
+
+    private void AutoScrollDuringDrag(double y)
+    {
+        const double edge = 24;
+        if (FindScrollViewer(SnippetList) is not { } sv) return;
+        if (y < edge) sv.LineUp();
+        else if (y > SnippetList.ActualHeight - edge) sv.LineDown();
+    }
+
+    private static ScrollViewer? FindScrollViewer(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var c = VisualTreeHelper.GetChild(root, i);
+            if (c is ScrollViewer sv) return sv;
+            if (FindScrollViewer(c) is { } found) return found;
+        }
+        return null;
+    }
+
+    private void EndDrag(bool drop)
+    {
+        var row = _dragRow;
+        var gap = _dropGap;
+        _dragRow = null;
+        _dragging = false;
+        _dropGap = -1;
+        DropLine.Visibility = Visibility.Collapsed;
+        Mouse.OverrideCursor = null;
+        if (SnippetList.IsMouseCaptured) SnippetList.ReleaseMouseCapture();   // raises LostMouseCapture: already reset
+        if (!drop || row is null || gap < 0 || _currentTab is not { } tab) return;
+        if (gap == row.Index || gap == row.Index + 1) return;                 // dropped where it already is
+        RunSlotOp(() => _snippets.MoveEntryTo(tab, row.Index, gap, _loadedEntries));
+        var landed = gap > row.Index ? gap - 1 : gap;
+        SnippetList.SelectedItem = _slotRows.FirstOrDefault(r => r.Index == landed);
         FocusList();
     }
 
